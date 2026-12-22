@@ -1,4 +1,4 @@
-// Every sound is made on the spot. Lounge music in the shop; the same chords as fast drum and bass in a fight.
+// Every sound is made on the spot. Lounge music in the menus; the same chords as fast drum and bass in a fight.
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12), R = (a, b) => a + Math.random() * (b - a);
 const CH = [[50, 65, 69, 72, 76], [43, 65, 69, 71, 76], [48, 64, 67, 71, 74], [45, 61, 67, 70, 76]], BOSS = [[38, 62, 65, 69, 74], [39, 63, 67, 70, 74], [38, 62, 65, 69, 72], [45, 61, 64, 67, 70]];
 const GAP = { hit: 0.035, die: 0.03, coin: 0.035, tick: 0.05, pop: 0.05, boom: 0.05, zap: 0.06, crit: 0.05, dryer: 0.06, needles: 0.07, knock: 0.06, block: 0.05, cat: 0.08, quack: 0.07, spit: 0.08, slip: 0.1, unzip: 0.05 };

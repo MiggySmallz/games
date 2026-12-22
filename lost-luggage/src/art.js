@@ -72,7 +72,9 @@ const ITEM = {
   trolley: () => { L([[-15, -19], [-9, -19], [-3, 14], [17, 14]], INK, 6.6); L([[-15, -19], [-9, -19], [-3, 14], [17, 14]], '#c4d2dd', 2.8); R(-3, -8, 18, 19, 3, '#e8913a'); C(0, 19, 4, '#4a4660', 2.4); C(14, 19, 4, '#4a4660', 2.4); },
   coat: () => { P([[-8, -19], [8, -19], [21, -4], [15, 3], [12, -1], [13, 20], [-13, 20], [-12, -1], [-15, 3], [-21, -4]], '#4673c8'); L([[0, -16], [0, 19]], INK, 2.4); P([[-8, -19], [8, -19], [0, -8]], '#fff3d6', 2.4); for (const y of [-2, 5, 12]) C(4, y, 1.8, '#ffd34d', 0); },
   banana: () => { c.beginPath(); c.moveTo(-17, -13); c.quadraticCurveTo(-13, 14, 16, 13); c.quadraticCurveTo(21, 7, 16, 5); c.quadraticCurveTo(-1, 6, -9, -16); c.closePath(); paint('#ffdb3a'); R(-18, -20, 9, 7, 2, '#8a5a34', 2.4); },
-  purse: () => { El(0, 6, 18, 14, 0, '#d64f7c'); L([[-12, -5], [12, -5]], INK, 7); L([[-12, -5], [12, -5]], '#ffd34d', 3); C(-3, -11, 3.4, '#ffd34d', 2.4); C(4, -11, 3.4, '#ffd34d', 2.4); },
+  purse: () => { c.save(); c.rotate(-0.12); R(-20, -13, 40, 27, 4, '#3f6fd1'); R(-20, -8, 40, 6, 0, '#1e2f63', 0); P([[8, 1], [13, 6], [8, 11], [3, 6]], '#4fe0ff', 2); L([[-15, 4], [-3, 4]], '#fff', 2.4); L([[-15, 9], [-7, 9]], '#fff', 2.4); c.restore(); },
+  allowance: () => { R(-17, -14, 34, 32, 5, '#5b8f7a'); R(-7, -20, 14, 8, 3, '#c4d2dd', 2.6); R(-12, -8, 24, 20, 3, '#fff3d6', 2.4); T('+3', 0, 3, 18, '#1e1a30'); },
+  meal: () => { El(0, 7, 21, 11, 0, '#c4d2dd'); El(0, 5, 15, 7, 0, '#fff', 2); El(-4, 1, 9, 6, -0.3, '#c9713a', 2.6); C(7, 2, 4.4, '#8fe36b', 2.2); for (const x of [-7, 1]) L([[x, -10], [x + 3, -14], [x, -19]], '#fff', 2.6); },
   clover: () => { L([[0, 3], [4, 21]], '#2f8a4a', 4); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; El(Math.cos(a) * 9, Math.sin(a) * 9 - 3, 9, 7.4, a, '#4fc46a', 2.6); } },
   insurance: () => { P([[-17, -17], [0, -21], [17, -17], [15, 7], [0, 21], [-15, 7]], '#4673c8'); L([[-8, 0], [-2, 7], [9, -8]], '#fff', 5); },
 };
@@ -112,8 +114,8 @@ const DOTS = {
   plane: [40, 34, () => { P([[17, 0], [-14, -13], [-7, 0], [-14, 13]], '#fff', 3); L([[17, 0], [-7, 0]], '#ff2f86', 2.6); }],
   sock: [36, 36, () => { P([[-6, -13], [5, -13], [5, 2], [13, 7], [10, 14], [-5, 10], [-7, 3]], '#fff', 3); L([[-6, -8], [5, -8]], '#ff2f86', 4); L([[9, 12], [12, 8]], '#ff2f86', 3); }],
   tag: [40, 26, () => { P([[-15, -8], [8, -8], [16, 0], [8, 8], [-15, 8]], '#fff', 3); C(8, 0, 2.6, '#ff2f86', 0); for (const x of [-11, -7.5, -5, -1.5]) L([[x, -4], [x, 4]], '#ff2f86', 2); }],
-  coin: [28, 28, () => { C(0, 0, 10, '#ffd34d', 2.8); C(0, 0, 6, '#ffe791', 0); R(-1.6, -4.4, 3.2, 8.8, 1, '#d99a12', 0); }],
-  note: [36, 28, () => { R(-14, -8, 28, 16, 2, '#8fe36b', 2.8); C(0, 0, 4.6, '#d9ffc6', 0); }],
+  mile: [26, 26, () => { P([[0, -10], [8, 0], [0, 10], [-8, 0]], '#4fe0ff', 2.8); P([[0, -5], [4, 0], [0, 1], [-4, 0]], '#d6faff', 0); }],
+  miles: [34, 34, () => { P([[0, -14], [11, 0], [0, 14], [-11, 0]], '#b48cff', 3); P([[0, -8], [6, 0], [0, 1], [-6, 0]], '#efe4ff', 0); }],
   duck: [56, 50, ITEM.ducks], catrun: [70, 54, () => { L([[-19, 0], [-27, -10], [-25, -18]], INK, 9); L([[-19, 0], [-27, -10], [-25, -18]], '#ffffff', 4.4); for (const x of [-13, -6, 8, 14]) R(x - 3, 8, 6, 12, 2.6, '#fff', 2.6); El(-2, 3, 19, 11, 0, '#fff'); P([[8, -12], [10, -23], [17, -15]], '#fff', 2.6); P([[18, -15], [26, -22], [26, -10]], '#fff', 2.6); C(17, -6, 11, '#fff'); for (const x of [14, 22]) El(x, -7, 2, 3.4, 0, '#36c98a', 1); P([[17, -1], [21, -1], [19, 1.6]], '#ff6f91', 0); }],
   peel: [40, 34, () => { P([[0, -12], [4, -2], [16, 6], [12, 10], [1, 5], [-11, 11], [-16, 7], [-4, -2]], '#ffdb3a', 2.8); }],
   porter: [64, 84, () => { // body, face and cap; the feet are separate so they can walk
@@ -136,24 +138,16 @@ export function makeAtlas(size = 2048) {
 }
 export function iconURL(name) { const u = sheet.uv[name], k = document.createElement('canvas'); k.width = u[4] * 2; k.height = u[5] * 2; k.getContext('2d').drawImage(sheet.canvas, u[6], u[7], k.width, k.height, 0, 0, k.width, k.height); return k.toDataURL(); }
 
-// The floor of each zone, painted once per round.
+// The floor of each zone, painted once per flight. Kept plain on purpose: the fight should be the only busy thing on screen.
 const LOOK = [
-  { base: '#1d6a72', a: ['#e4587e', '#f0a03c', '#123f55', '#58b7a6'], wall: '#9fb0b8', trim: '#ffcf3a', belt: '#2a2c3c' },
-  { base: '#565d70', a: ['#4c5263', '#ffcf3a', '#3e4354', '#6a7186'], wall: '#3b4052', trim: '#ffcf3a', belt: '#20222e' },
-  { base: '#4a2f5e', a: ['#6d3f7c', '#e08a4a', '#371f4c', '#83508e'], wall: '#2a1b3a', trim: '#e0643c', belt: '#1c1528' },
+  { base: '#2f5a63', a: '#356570', wall: '#8b9ba3', trim: '#d9a92c', belt: '#242736' },
+  { base: '#474e60', a: '#4e566a', wall: '#353a49', trim: '#d9a92c', belt: '#20222e' },
+  { base: '#43345a', a: '#4b3b64', wall: '#281b38', trim: '#b8573c', belt: '#1c1528' },
 ];
 export function makeFloor(g) {
-  const k = document.createElement('canvas'), W = (k.width = g.W), H = (k.height = g.H), Z = LOOK[g.zone]; c = k.getContext('2d'); let s = g.r * 7919 + 13; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const k = document.createElement('canvas'), W = (k.width = g.W), H = (k.height = g.H), Z = LOOK[g.zone]; c = k.getContext('2d');
   c.fillStyle = Z.base; c.fillRect(0, 0, W, H);
-  if (g.zone === 0) { // the carpet every airport seems to have
-    const q = 84; for (let j = 0; j <= H / q; j++) for (let i = 0; i <= W / q; i++) { c.save(); c.translate((i + (j % 2) / 2) * q, j * q); c.rotate((((i * 7 + j * 3) % 4) * Math.PI) / 2); c.globalAlpha = 0.6; L([[-22, 0], [22, 0]], Z.a[2], 7); L([[0, -13], [0, 13]], Z.a[0], 6); arc(26, 26, 17, 0, 1.6, Z.a[1], 5); c.globalAlpha = 0.45; c.fillStyle = Z.a[3]; c.fillRect(-34, 22, 11, 11); c.restore(); }
-  } else if (g.zone === 1) {
-    for (let j = 0; j < H; j += 118) for (let i = 0; i < W; i += 118) { c.fillStyle = rnd() < 0.5 ? Z.a[0] : Z.base; c.globalAlpha = 0.6; c.fillRect(i + 2, j + 2, 114, 114); } c.globalAlpha = 0.5; for (let i = 0; i < 26; i++) { const x = rnd() * W, y = rnd() * H, r = 20 + rnd() * 70, o = c.createRadialGradient(x, y, 0, x, y, r); o.addColorStop(0, 'rgba(20,20,34,.6)'); o.addColorStop(1, 'rgba(20,20,34,0)'); c.fillStyle = o; c.fillRect(x - r, y - r, r * 2, r * 2); }
-    c.globalAlpha = 0.5; c.setLineDash([46, 30]); L([[90, 90], [W - 90, 90], [W - 90, H - 90], [90, H - 90], [90, 90]], Z.a[1], 7); c.setLineDash([]); c.globalAlpha = 0.28; T('B' + (g.r + 6), W * 0.25, H * 0.3, 210, '#ffcf3a'); T('B' + (g.r + 7), W * 0.75, H * 0.72, 210, '#ffcf3a');
-  } else {
-    const q = 76; c.globalAlpha = 0.7; for (let j = 0; j <= H / q; j++) for (let i = 0; i <= W / q; i++) { const x = i * q + (j % 2 ? q / 2 : 0), y = j * q; P([[x, y - 30], [x + 26, y], [x, y + 30], [x - 26, y]], rnd() < 0.5 ? Z.a[0] : Z.a[2], 0); if ((i * 5 + j * 3) % 7 === 0) C(x, y, 6, Z.a[1], 0); } c.globalAlpha = 0.24; for (let i = 0; i < 16; i++) T('No. ' + ((rnd() * 90000 + 10000) | 0), rnd() * W, rnd() * H, 34, '#ffd9b0');
-  }
-  c.globalAlpha = 1;
+  const q = 150; c.fillStyle = Z.a; for (let j = 0; j <= H / q; j++) for (let i = j % 2; i <= W / q; i += 2) c.fillRect(i * q, j * q, q, q);
   for (const b of g.belts) { c.fillStyle = 'rgba(8,6,22,.35)'; c.fillRect(b.x - 5, b.y - 5, b.w + 10, b.h + 14); c.fillStyle = Z.belt; c.fillRect(b.x, b.y, b.w, b.h); c.fillStyle = '#8d97a8'; if (b.vx) { c.fillRect(b.x, b.y - 5, b.w, 8); c.fillRect(b.x, b.y + b.h - 3, b.w, 8); } else { c.fillRect(b.x - 5, b.y, 8, b.h); c.fillRect(b.x + b.w - 3, b.y, 8, b.h); } }
   const w = 30; c.fillStyle = Z.wall; c.fillRect(0, 0, W, w); c.fillRect(0, H - w, W, w); c.fillRect(0, 0, w, H); c.fillRect(W - w, 0, w, H); c.strokeStyle = INK; c.lineWidth = 5; c.strokeRect(w, w, W - w * 2, H - w * 2); c.strokeStyle = Z.trim; c.lineWidth = 5; c.strokeRect(w - 6, w - 6, W - w * 2 + 12, H - w * 2 + 12);
   const signs = ['Arrivals', 'Baggage reclaim', 'Toilets', 'Lost property', 'Exit (closed)', 'Gates 1 to 99', 'No re-entry', 'Meeting point']; for (let i = 0; i < 6; i++) for (const y of [13, H - 13]) { const x = ((i + 0.5) / 6) * W, t = signs[(i * 3 + g.r + (y > 20 ? 4 : 0)) % signs.length]; c.fillStyle = '#d9a92c'; c.fillRect(x - 78, y - 11, 156, 22); T(t, x, y + 1, 18, INK, 600); }

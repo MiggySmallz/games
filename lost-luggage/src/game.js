@@ -1,6 +1,6 @@
 // The rules. No drawing and no sound in here: it only announces what happened through on(type, data),
 // so tools/bot.mjs can play thousands of fights without a screen.
-import { WEAPONS, PASSIVES, AFFIX, COMBOS, POWERS, ENEMIES, WAVES, EVENTS, COMBO_TIERS, TOUGH } from './data.js';
+import { WEAPONS, PASSIVES, AFFIX, COMBOS, POWERS, ENEMIES, WAVES, EVENTS, COMBO_TIERS, MODES } from './data.js';
 
 export const TAU = Math.PI * 2, DT = 1 / 60;
 const { sin, cos, hypot, atan2, min, max, floor, abs, PI, random } = Math;
@@ -10,26 +10,29 @@ const pick = (a) => a[(random() * a.length) | 0], rand = (a, b) => a + random() 
 const weighted = (o) => { let t = 0; for (const k in o) t += o[k]; t *= random(); for (const k in o) if ((t -= o[k]) <= 0) return k; return Object.keys(o)[0]; };
 
 export class Game {
-  constructor({ on = () => {}, unlocked = Object.keys(WEAPONS), start = 'marbles' } = {}) {
-    Object.assign(this, { on, unlocked, r: 0, t: 0, phase: 'fight', kills: 0, coins: 0, combo: 0, comboT: 0, bestCombo: 0, tier: 0, hurtBy: '', shake: 0, uid: 1, reroll: 0, earned: 0, damage: 0, by: {} });
+  constructor({ on = () => {}, unlocked = Object.keys(WEAPONS), start = 'marbles', mode = 'mayhem' } = {}) {
+    Object.assign(this, { on, unlocked, mode, M: MODES[mode], level: 1, miles: 0, pending: MODES[mode].picks, rich: 0, r: 0, t: 0, phase: 'fight', kills: 0, combo: 0, comboT: 0, bestCombo: 0, tier: 0, hurtBy: '', shake: 0, uid: 1, damage: 0, by: {} });
     this.p = { x: 0, y: 0, vx: 0, vy: 0, hp: 100, inv: 0, dash: 0, dashCd: 0, dx: 1, dy: 0, aim: 0, tx: 1, ty: 0, face: 1, kick: 0, pow: {}, weapons: [], passives: {}, sel: 0, used: 0, peelT: 0 };
     this.stats(); this.take({ w: start, rar: 0, aff: [], lv: 1 }, true); this.next();
   }
 
   // ------------------------------------------------------------ carrying things
-  kgOf(it) { const k = (it.w ? WEAPONS[it.w] : PASSIVES[it.i]).kg; return it.aff?.includes('feather') ? k / 2 : k; }
+  kgOf(it) { if (!it.w) return 0; const k = WEAPONS[it.w].kg; return it.aff?.includes('feather') ? k / 2 : k; }
   stats() {
-    const s = { dmg: 1, rate: 1, size: 1, proj: 0, speed: 1, crit: 0.05, critD: 2, mag: 1, pierce: 0, bounce: 0, leech: 0, hp: 100, kg: 23, luck: 0, burn: 0, boom: 0, armor: 0, revive: 0, peel: 0, coin: 1 }, p = this.p;
+    const s = { dmg: 1, rate: 1, size: 1, proj: 0, speed: 1, crit: 0.05, critD: 2, mag: 1, pierce: 0, bounce: 0, leech: 0, hp: 100, kg: 23, luck: 0, burn: 0, boom: 0, armor: 0, revive: 0, peel: 0, miles: 1 }, p = this.p;
     let kg = 0;
-    for (const id in p.passives) for (let i = 0; i < p.passives[id]; i++) { PASSIVES[id].f(s); kg += PASSIVES[id].kg; }
+    for (const id in p.passives) for (let i = 0; i < p.passives[id]; i++) PASSIVES[id].f(s);
     for (const w of p.weapons) kg += this.kgOf(w);
     this.combos = {}; for (const id in COMBOS) if (COMBOS[id].w.every((k) => p.weapons.some((w) => w.w === k))) this.combos[id] = 1;
     if (this.s && s.hp > this.s.hp) p.hp += s.hp - this.s.hp;
-    p.hp = min(p.hp, s.hp); this.s = s; this.kg = Math.round(kg * 10) / 10; this.over = max(0, this.kg - s.kg); return s;
+    p.hp = min(p.hp, s.hp); this.s = s; this.kg = Math.round(kg * 10) / 10; return s;
   }
   has(id) { return this.p.weapons.find((w) => w.w === id); }
   fits(it) { return (it.w && this.has(it.w)) || this.kg + this.kgOf(it) <= this.s.kg + 0.001; }
+  maxed(it) { return it.w ? this.has(it.w)?.lv >= 6 : (this.p.passives[it.i] || 0) >= (PASSIVES[it.i].max ?? 5); }
+  // Returns false if it would go over the limit. Nothing ever does.
   take(it, quiet) {
+    if (!this.fits(it)) return false; if (it.i === 'meal') { this.heal(50); this.on('nom', { x: this.p.x, y: this.p.y }); return true; }
     const p = this.p, before = this.combos || {}; let up = false;
     if (it.w) {
       const own = this.has(it.w);
@@ -38,49 +41,67 @@ export class Game {
     } else { up = !!p.passives[it.i]; p.passives[it.i] = (p.passives[it.i] || 0) + 1; }
     this.stats(); if (!quiet) this.on('take', { it, up, x: p.x, y: p.y });
     for (const id in this.combos) if (!before[id]) this.on('combo', { id, ...COMBOS[id] });
+    return true;
   }
   drop(i) { const w = this.p.weapons.splice(i, 1)[0]; this.p.sel = clamp(this.p.sel, 0, max(0, this.p.weapons.length - 1)); this.minions = this.minions.filter((m) => m.w !== w); this.stats(); return w; }
-  chuck() {
-    const p = this.p; if (p.weapons.length < 2) return this.on('nope', { why: 'That is your last one' });
+  // swap what you have selected for something that doesn't fit
+  canSwap(it) { const w = this.p.weapons[this.p.sel]; return !!w && this.kg - this.kgOf(w) + this.kgOf(it) <= this.s.kg + 0.001; }
+  chuck(swap) {
+    const p = this.p; if (p.weapons.length < 2 && !swap) return this.on('nope', { why: 'That is your last one' });
     const w = this.drop(p.sel), kg = this.kgOf(w), s = this.calc(w);
     this.lob({ k: 'chuck', icon: w.w, w, s, x: p.x, y: p.y, tx: p.tx, ty: p.ty, T: 0.42, r: 95 + kg * 9, d: (55 + kg * 16) * w.lv * this.hpMul() ** 0.6 });
     this.on('chuck', { w, x: p.x, y: p.y });
   }
   roll(o = {}) {
-    const luck = this.s.luck + (o.luck || 0) + this.r * 0.05, p = this.p; let q = random() - luck * 0.09, rar = q < 0.05 ? 3 : q < 0.19 ? 2 : q < 0.48 ? 1 : 0; rar = max(rar, o.min || 0);
-    if (random() < (o.passive ?? 0.36)) { const ok = Object.keys(PASSIVES).filter((k) => (PASSIVES[k].rare || 0) <= rar); let i = pick(ok); if (i === 'trolley' && random() < 0.4) i = pick(ok); return { i, rar: PASSIVES[i].rare || 0 }; }
-    let w; const mine = p.weapons.map((a) => a.w), open = this.unlocked, mates = Object.values(COMBOS).filter((c) => c.w.filter((k) => mine.includes(k)).length === 1).map((c) => c.w.find((k) => !mine.includes(k))).filter((k) => open.includes(k)), z = random();
-    if (z < 0.27 && mine.length) w = pick(mine); else if (z < 0.44 && mates.length) w = pick(mates); else w = pick(open);
+    const luck = this.s.luck + (o.luck || 0) + this.r * 0.05 + (this.per(this.M.luck) || 0), p = this.p; let q = random() - luck * 0.09, rar = q < 0.05 ? 3 : q < 0.19 ? 2 : q < 0.48 ? 1 : 0; rar = max(rar, o.min || 0);
+    if (random() < (o.passive ?? 0.36)) { const ok = Object.keys(PASSIVES).filter((k) => (PASSIVES[k].rare || 0) <= rar && !this.maxed({ i: k })); const i = pick(ok); return { i, rar: PASSIVES[i].rare || 0 }; }
+    let w; const mine = p.weapons.map((a) => a.w), open = this.unlocked.filter((k) => !this.maxed({ w: k })), better = mine.filter((k) => open.includes(k)), mates = Object.values(COMBOS).filter((c) => c.w.filter((k) => mine.includes(k)).length === 1).map((c) => c.w.find((k) => !mine.includes(k))).filter((k) => open.includes(k)), z = random();
+    if (!open.length) return this.roll({ ...o, passive: 1 }); if (z < 0.27 && better.length) w = pick(better); else if (z < 0.44 && mates.length) w = pick(mates); else w = pick(open);
     const keys = Object.keys(AFFIX), aff = []; while (aff.length < rar) { const a = pick(keys); if (!aff.includes(a)) aff.push(a); }
     return { w, rar, aff, lv: 1 };
   }
-  priceOf(it) { return Math.round([16, 28, 46, 75][it.rar || 0] * (1 + 0.24 * (this.r - 1)) * (it.i ? 0.8 : 1)); }
+  // what turns up on the floor usually fits in your bag
+  loot(o) { let it = this.roll(o); for (let i = 0; i < 3 && !this.fits(it) && random() < 0.75; i++) it = this.roll(o); return it; }
+
+  // ------------------------------------------------------------ air miles and levels
+  need() { const l = this.level; return Math.round((4 + l * 3.8 + l ** 2 * 0.22) * this.M.miles); }
+  earn(n) { this.miles += n; while (this.miles >= this.need()) { this.miles -= this.need(); this.level++; this.pending++; this.on('level', { n: this.level, x: this.p.x, y: this.p.y }); } }
+  // three things to choose from: never too heavy, never already at the top
+  offer() {
+    const out = [], rich = this.rich > 0, key = (it) => it.w || it.i;
+    for (let i = 0; i < 80 && out.length < 3; i++) { const it = this.roll({ min: rich ? 2 : 0, luck: 0.4 }); if (this.fits(it) && !out.some((o) => key(o) === key(it))) { if (rich && it.w && this.has(it.w)) it.lv = 2; out.push(it); } }
+    const add = (i) => { if (out.some((o) => o.i === i) || this.maxed({ i }) && i !== 'meal') return; const it = { i, rar: PASSIVES[i].rare || 0 }; if (out.length > 2) out[2] = it; else out.push(it); };
+    if (this.kg + 2.5 > this.s.kg && random() < 0.4) add(random() < 0.5 && !this.maxed({ i: 'trolley' }) ? 'trolley' : 'allowance'); if (this.p.hp < this.s.hp * 0.45 && random() < 0.6) add('meal');
+    if (out.length < 3) add('allowance'); if (out.length < 3) add('meal'); return out;
+  }
+  choose(it) { if (!this.pending) return; this.pending--; this.rich = max(0, this.rich - 1); this.take(it); this.p.inv = max(this.p.inv, 0.9); }
 
   // ------------------------------------------------------------ rounds
-  hpMul() { return this.r <= 9 ? TOUGH[this.r - 1] : 340 * 1.6 ** (this.r - 9); }
+  per(list) { return list[min(this.r, 9) - 1 - (this.r > 9 && this.r % 3 ? 1 : 0)]; }
+  hpMul() { const t = this.M.tough; return this.r <= 9 ? t[this.r - 1] : t[7] * 1.6 ** (this.r - 9); }
   next() {
     const p = this.p, r = ++this.r; this.zone = floor((r - 1) / 3) % 3; this.boss = r % 3 === 0;
-    Object.assign(this, { W: this.boss ? 1500 : 1750, H: this.boss ? 1060 : 1180, phase: 'fight', time: this.boss ? 0 : 42 + min(r, 9) * 3, len: 42 + min(r, 9) * 3, enemies: [], shots: [], bad: [], lobs: [], zones: [], drops: [], minions: [], marks: [], haz: [], rays: [], beams: [], pillars: [], belts: [], spawnT: 0.4, evT: rand(13, 18), ev: null, evLeft: 0, caseT: 3, beltK: 1, tilt: 0, tiltA: 0, bossE: null, clearT: 0 });
+    Object.assign(this, { W: this.boss ? 1500 : 1750, H: this.boss ? 1060 : 1180, phase: 'fight', time: this.boss ? 0 : 42 + min(r, 9) * 3, len: 42 + min(r, 9) * 3, enemies: [], shots: [], bad: [], lobs: [], zones: [], drops: [], minions: [], marks: [], haz: [], rays: [], beams: [], pillars: [], belts: [], spawnT: 0.4, evT: this.per(this.M.ev) * rand(0.9, 1.2) || 1e9, ev: null, evLeft: 0, caseT: 4, beltK: 1, tilt: 0, tiltA: 0, bossE: null, clearT: 0 });
     p.x = this.W / 2; p.y = this.H / 2; p.vx = p.vy = 0; p.inv = 1.2;
     this.cols = Math.ceil(this.W / CELL) + 1; this.rows = Math.ceil(this.H / CELL) + 1; this.grid = Array.from({ length: this.cols * this.rows }, () => []);
     for (let i = 0; i < (this.boss ? 3 : 6); i++) for (let k = 0; k < 20; k++) { const q = { x: rand(170, this.W - 170), y: rand(170, this.H - 170), r: rand(30, 44) }; if (hypot(q.x - p.x, q.y - p.y) > 230 && this.pillars.every((o) => hypot(o.x - q.x, o.y - q.y) > 230)) { this.pillars.push(q); break; } }
     const nb = this.zone === 1 ? 3 : this.boss ? 1 : 2;
     for (let i = 0; i < nb; i++) { const v = i % 2, w = 104, dir = random() < 0.5 ? 1 : -1, slot = (i + 0.7 + random() * 0.6) / (nb + 0.6); this.belts.push(v ? { x: this.W * slot - w / 2, y: 0, w, h: this.H, vx: 0, vy: 95 * dir } : { x: 0, y: this.H * slot - w / 2, w: this.W, h: w, vx: 95 * dir, vy: 0 }); }
-    for (let i = 0; i < 3; i++) this.addCase();
+    for (let i = 0; i < this.M.first; i++) this.addCase();
     if (this.boss) this.marks.push({ x: this.W / 2, y: 210, t: 2.2, T: 2.2, k: ['carousel', 'trunk', 'customs'][this.zone], big: 1 });
     this.on('round', { r, zone: this.zone, boss: this.boss });
   }
   addCase(x, y, gold) { x ??= rand(90, this.W - 90); y ??= rand(90, this.H - 90); const e = this.add('case', x, y); e.gold = gold || 0; return e; }
   add(k, x, y, elite) {
-    const d = ENEMIES[k], m = this.hpMul(), e = { id: this.uid++, k, x: clamp(x, 40, this.W - 40), y: clamp(y, 40, this.H - 40), vx: 0, vy: 0, kx: 0, ky: 0, r: d.r * (elite ? 1.45 : 1), hp: d.hp * m * (elite ? 7 : 1), d: d.d * (1 + 0.14 * (this.r - 1)), sp: d.sp * rand(0.9, 1.1) * (1 + min(0.45, 0.04 * this.r)), t: random() * 9, cd: rand(0.8, 2), st: 0, flash: 0, burn: 0, bd: 0, chill: 0, frz: 0, show: 0, showT: 0, age: 0, elite: !!elite, boss: !!d.boss, face: 1 };
-    if (k === 'case') e.hp = d.hp * (1 + (m - 1) * 0.5); if (d.boss) { e.hp = d.hp * 6 ** floor((this.r - 1) / 9); this.bossE = e; e.mode = 'wait'; e.mt = 1.2; e.thr = 0.67; }
+    const d = ENEMIES[k], m = this.hpMul(), e = { id: this.uid++, k, x: clamp(x, 40, this.W - 40), y: clamp(y, 40, this.H - 40), vx: 0, vy: 0, kx: 0, ky: 0, r: d.r * (elite ? 1.45 : 1), hp: d.hp * m * (elite ? 7 : 1), d: d.d * (1 + 0.14 * (this.r - 1)), sp: d.sp * rand(0.9, 1.1) * (1 + min(0.45, 0.04 * this.r)) * (d.boss ? 1 : this.M.speed), t: random() * 9, cd: rand(0.8, 2), st: 0, flash: 0, burn: 0, bd: 0, chill: 0, frz: 0, show: 0, showT: 0, age: 0, elite: !!elite, boss: !!d.boss, face: 1 };
+    if (k === 'case') e.hp = d.hp * (1 + (m - 1) * 0.5); if (d.boss) { e.hp = d.hp * this.M.boss[this.zone] * 6 ** floor((this.r - 1) / 9); this.bossE = e; e.mode = 'wait'; e.mt = 1.2; e.thr = 0.67; }
     e.max = e.hp; this.enemies.push(e); return e;
   }
   spawn(dt) {
-    const cap = min(80 + this.r * 20, 250), n = this.enemies.length + this.marks.length; this.spawnT -= dt; if (this.spawnT > 0 || n >= cap) return;
-    const prog = this.boss ? 0.2 : 1 - this.time / this.len, rate = this.boss ? 0.55 + this.r * 0.05 : (2.2 + this.r * 0.95) * (0.7 + prog * 1.0) * (this.r > 6 ? 1.3 : 1);
+    const cap = this.per(this.M.cap), n = this.enemies.length + this.marks.length; this.spawnT -= dt; if (this.spawnT > 0 || n >= cap) return;
+    const prog = this.boss ? 0.2 : 1 - this.time / this.len, rate = this.boss ? 0.55 + this.r * 0.05 : (2.2 + this.r * 0.95) * (0.7 + prog * 1.0) * (this.r > 6 ? 1.3 : 1) * this.per(this.M.spawn);
     const tab = WAVES[min(this.r, 9) - 1 - (this.r > 9 && this.r % 3 ? 1 : 0)] || WAVES[7], k = weighted(tab), group = k === 'pack' ? 4 + ((random() * 3) | 0) : k === 'duffel' ? 1 + ((random() * 3) | 0) : 1;
-    this.spawnT = group ** 0.75 / rate; const s = this.edge(), elite = !this.boss && group < 4 && this.r > 1 && random() < 0.008 + this.r * 0.0016;
+    this.spawnT = group ** 0.75 / rate; const s = this.edge(), elite = !this.boss && group < 4 && this.r >= this.M.elite && random() < 0.008 + this.r * 0.0016;
     for (let i = 0; i < (elite ? 1 : group); i++) this.marks.push({ x: clamp(s.x + rand(-60, 60), 50, this.W - 50), y: clamp(s.y + rand(-60, 60), 50, this.H - 50), t: 0.75 + i * 0.05, T: 0.75, k, elite });
   }
   edge(far = 260) { for (let i = 0; i < 12; i++) { const s = random() < 0.65 ? (random() < 0.5 ? { x: random() < 0.5 ? 60 : this.W - 60, y: rand(60, this.H - 60) } : { x: rand(60, this.W - 60), y: random() < 0.5 ? 60 : this.H - 60 }) : { x: rand(80, this.W - 80), y: rand(80, this.H - 80) }; if (hypot(s.x - this.p.x, s.y - this.p.y) > far) return s; } return { x: 60, y: 60 }; }
@@ -95,7 +116,7 @@ export class Game {
   }
   events(dt) {
     if (this.ev && (this.evLeft -= dt) <= 0) { this.on('eventEnd', { k: this.ev }); this.ev = null; this.beltK = 1; }
-    if (!this.ev && !this.boss && (this.evT -= dt) <= 0 && this.time > 7) { this.evT = rand(9, 14); const o = Object.keys(EVENTS).filter((k) => k !== this.lastEv && (this.r > 1 || (k !== 'stampede' && k !== 'plane'))); this.startEvent((this.lastEv = pick(o))); }
+    if (!this.ev && !this.boss && (this.evT -= dt) <= 0 && this.time > 7) { this.evT = this.per(this.M.ev) * rand(0.75, 1.15); const o = Object.keys(EVENTS).filter((k) => k !== this.lastEv && this.r >= this.M.events[k]); this.startEvent((this.lastEv = pick(o))); }
     this.beltK = this.ev === 'belts' ? 4.2 : 1;
     const tt = this.ev === 'turbulence' ? 1 : 0; this.tilt += (tt - this.tilt) * dt * 2; this.tiltA = this.t * 0.9;
   }
@@ -123,18 +144,18 @@ export class Game {
   kill(e) {
     if (e.dead) return; e.dead = true; const s = this.s, D = ENEMIES[e.k], p = this.p; this.on('die', { x: e.x, y: e.y, k: e.k, r: e.r, elite: e.elite, boss: e.boss, vx: e.kx, vy: e.ky });
     if (e.k !== 'case') { this.kills++; this.combo++; this.comboT = 2.6; this.bestCombo = max(this.bestCombo, this.combo); const T = COMBO_TIERS[this.tier]; if (T && this.combo >= T[0]) { this.tier++; this.on('tier', { n: T[1], i: this.tier }); if (this.tier > 1) this.power(e.x, e.y); } }
-    let c = D.coin * s.coin * (e.elite ? 6 : 1) * (D.coin < 3 ? 0.3 : 0.7) * (this.p.pow.gold > 0 ? 3 : 1) * (1 + min(1, this.combo / 250)) / (1 + 0.45 * (this.r - 1)); c = floor(c + random());
-    const big = c > 24 ? 5 : 1; for (let i = 0; i < min(26, c / big); i++) this.dropAt('coin', e.x, e.y, { v: big });
+    let c = D.coin * s.miles * (e.elite ? 6 : 1) * (D.coin < 3 ? 0.3 : 0.7) * (this.p.pow.gold > 0 ? 3 : 1) * (1 + min(1, this.combo / 250)) / (1 + 0.25 * (this.r - 1)) / (this.mode === 'regular' ? 0.6 : 1); c = floor(c + random());
+    const big = c > 24 ? 5 : 1; for (let i = 0; i < min(26, c / big); i++) this.dropAt('mile', e.x, e.y, { v: big });
     if (s.boom && random() < s.boom) this.boom(e.x, e.y, 78, 14 * s.dmg * this.hpMul() ** 0.4, { by: 'battery', proc: 1 });
     if (s.leech && random() < s.leech) this.heal(1);
     if (e.k === 'vanity') for (let i = 0; i < 3; i++) { const a = random() * TAU, q = this.add('cube', e.x + cos(a) * 12, e.y + sin(a) * 12); q.kx = cos(a) * 320; q.ky = sin(a) * 320; }
     if (e.k === 'crate') this.haz.push({ k: 'fuse', x: e.x, y: e.y, r: 105, t: 0.45, T: 0.45, d: 18 });
-    if (e.k === 'case' || e.elite || e.k === 'golden') { this.dropAt('item', e.x, e.y, { it: this.roll({ min: e.k === 'golden' ? 2 : e.gold ? 1 : 0, luck: e.elite ? 0.8 : 0 }) }); if (e.k === 'golden') this.dropAt('item', e.x, e.y, { it: this.roll({ min: 1 }) }); if (random() < (e.elite ? 0.6 : 0.22)) this.power(e.x, e.y); }
-    else if (!e.boss && random() < 0.011) this.power(e.x, e.y); else if (!e.boss && random() < 0.007) this.dropAt('heal', e.x, e.y);
-    if (e.boss) { this.bossE = null; for (let i = 0; i < 3; i++) this.dropAt('item', e.x, e.y, { it: this.roll({ min: i ? 1 : 3 }) }); this.dropAt('heal', e.x, e.y); this.dropAt('heal', e.x, e.y); if (e.held) this.dropAt('item', e.x, e.y, { it: e.held }); this.endRound(); }
+    if (e.k === 'case' || e.elite || e.k === 'golden') { this.dropAt('item', e.x, e.y, { it: this.loot({ min: e.k === 'golden' ? 2 : e.gold ? 1 : 0, luck: e.elite ? 0.8 : 0 }) }); if (e.k === 'golden') this.dropAt('item', e.x, e.y, { it: this.loot({ min: 1 }) }); if (random() < (e.elite ? 0.6 : 0.22) * this.M.power) this.power(e.x, e.y); }
+    else if (!e.boss && random() < 0.011 * this.M.power) this.power(e.x, e.y); else if (!e.boss && random() < 0.007) this.dropAt('heal', e.x, e.y);
+    if (e.boss) { this.bossE = null; for (let i = 0; i < 3; i++) this.dropAt('item', e.x, e.y, { it: this.loot({ min: i ? 1 : 3 }) }); this.dropAt('heal', e.x, e.y); this.dropAt('heal', e.x, e.y); if (e.held) this.dropAt('item', e.x, e.y, { it: e.held }); this.pending++; this.rich++; this.on('level', { n: this.level, boss: 1, x: p.x, y: p.y }); this.endRound(); }
   }
   power(x, y) { let k = pick(Object.keys(POWERS)); if (k === 'sandwich' && this.p.hp > this.s.hp * 0.85) k = 'coffee'; if (k === 'alarm' && random() < 0.6) k = 'triple'; this.dropAt('power', x, y, { p: k }); }
-  dropAt(k, x, y, o = {}) { const a = random() * TAU, v = rand(60, 260) * (k === 'coin' ? 1 : 0.8); this.drops.push({ k, x, y, vx: cos(a) * v, vy: sin(a) * v, t: 0, id: this.uid++, ...o }); }
+  dropAt(k, x, y, o = {}) { const a = random() * TAU, v = rand(60, 260) * (k === 'mile' ? 1 : 0.8); this.drops.push({ k, x, y, vx: cos(a) * v, vy: sin(a) * v, t: 0, id: this.uid++, ...o }); }
   heal(n) { const p = this.p; if (p.hp >= this.s.hp || p.hp <= 0) return; p.hp = min(this.s.hp, p.hp + n); this.on('heal', { n, x: p.x, y: p.y }); }
   boom(x, y, r, d, o = {}) { if (!o.raw) r *= this.s.size ** 0.6; this.on('boom', { x, y, r, small: o.small, ice: o.ice, c: o.c }); this.near(x, y, r, (e, q) => { const n = q || 1; this.hit(e, d, { ...o, k: o.k ?? 260, kx: (e.x - x) / n, ky: (e.y - y) / n }); }); }
   zap(x, y, d, jumps, o = {}) {
@@ -143,7 +164,7 @@ export class Game {
     if (pts.length > 1) this.on('zap', { pts });
   }
   hurt(d, src, x, y) {
-    const p = this.p; if (p.inv > 0 || p.dash > 0 || p.pow.cart > 0 || this.phase !== 'fight') return; if (p.pow.giant > 0) d *= 0.4; d *= 1 - this.s.armor;
+    const p = this.p; if (p.inv > 0 || p.dash > 0 || p.pow.cart > 0 || this.phase !== 'fight') return; if (p.pow.giant > 0) d *= 0.4; d *= (1 - this.s.armor) * (src === 'plane' ? 1 : this.M.bite);
     p.hp -= d; p.inv = 0.6; this.hurtBy = src; this.combo = floor(this.combo / 2); this.tier = COMBO_TIERS.filter((q) => q[0] <= this.combo).length;
     if (x !== undefined) { const n = hypot(p.x - x, p.y - y) || 1; p.vx += ((p.x - x) / n) * 340; p.vy += ((p.y - y) / n) * 340; }
     this.on('hurt', { d, x: p.x, y: p.y });
@@ -327,7 +348,7 @@ export class Game {
     this.bad = this.bad.filter((b) => !b.dead);
     for (const h of this.haz) {
       h.t -= dt;
-      if (h.k === 'plane') { if (h.t <= 0) { h.live = true; if (h.t > -0.05 && !h.snd) { h.snd = 1; this.on('jet', {}); } h.px = (h.dir > 0 ? -300 : this.W + 300) + h.dir * -h.t * 1700; this.near(h.px, h.y, 150, (e) => { if (!h.hits.includes(e.id)) { h.hits.push(e.id); if (e.k === 'case') return; this.hit(e, 160 * this.hpMul() ** 0.9, { by: 'plane', k: 1500, kx: h.dir, ky: rand(-0.6, 0.6), proc: 1 }); e.fly = 0.6; } }); if (abs(p.x - h.px) < 170 && abs(p.y - h.y) < 92) this.hurt(30, 'plane', h.px, h.y); if (h.t < -1.6) h.dead = true; } continue; }
+      if (h.k === 'plane') { if (h.t <= 0) { h.live = true; if (h.t > -0.05 && !h.snd) { h.snd = 1; this.on('jet', {}); } h.px = (h.dir > 0 ? -300 : this.W + 300) + h.dir * -h.t * 1700; this.near(h.px, h.y, 150, (e) => { if (!h.hits.includes(e.id)) { h.hits.push(e.id); this.hit(e, e.boss ? e.max * 0.12 : e.max * 4, { by: 'plane', k: 1500, kx: h.dir, ky: rand(-0.6, 0.6), proc: 1 }); e.fly = 0.6; } }); if (!h.got && p.dash <= 0 && abs(p.x - h.px) < 270 && abs(p.y - h.y) < 92) { h.got = 1; p.inv = 0; this.hurt(max(95, this.s.hp * 0.9), 'plane', h.px, h.y); } if (h.t < -1.6) h.dead = true; } continue; }
       if (h.t > 0) continue; h.dead = true; if (h.k === 'shadow') continue;
       this.on('boom', { x: h.x, y: h.y, r: h.r, foe: 1, k: h.k }); if (hypot(p.x - h.x, p.y - h.y) < h.r + PR - 6) this.hurt(h.d, h.k === 'fuse' ? 'crate' : h.k === 'stamp' ? 'customs' : 'bag', h.x, h.y);
       if (h.k !== 'stamp') this.near(h.x, h.y, h.r, (e, q) => { this.hit(e, 34 * this.hpMul() ** 0.65, { by: h.k, proc: 1, k: 420, kx: (e.x - h.x) / (q || 1), ky: (e.y - h.y) / (q || 1) }); }); if (h.loot) this.addCase(h.x, h.y, 1);
@@ -343,10 +364,10 @@ export class Game {
       if (c.t > 0.35 && q < (item ? (this.fits(c.it) ? (R > 999 ? R : 80) : 0) : R)) { const f = min(1500, 500 + 60000 / (q + 20)); c.vx += ((dx / q) * f - c.vx) * min(1, dt * 9); c.vy += ((dy / q) * f - c.vy) * min(1, dt * 9); } else { c.vx *= 1 - min(1, dt * 5); c.vy *= 1 - min(1, dt * 5); this.carry(c, dt); }
       c.x += c.vx * dt; c.y += c.vy * dt; this.wall(c, 12); if (c.t < 0.3) continue;
       if (item) { if (q < 34 && this.fits(c.it)) { c.dead = true; this.take(c.it); } else if (q < wd) { wd = q; want = c; } }
-      else if (q < 26) { c.dead = true; if (c.k === 'coin') { this.coins += c.v; this.earned += c.v; this.on('coin', { x: c.x, y: c.y, v: c.v }); } else if (c.k === 'heal') { this.heal(18); this.on('nom', { x: p.x, y: p.y }); } else this.usePower(c.p); }
-      else if (c.k === 'coin' && c.t > 40) c.dead = true;
+      else if (q < 26) { c.dead = true; if (c.k === 'mile') { this.earn(c.v); this.on('mile', { x: c.x, y: c.y, v: c.v }); } else if (c.k === 'heal') { this.heal(18); this.on('nom', { x: p.x, y: p.y }); } else this.usePower(c.p); }
+      else if (c.k === 'mile' && c.t > 40) c.dead = true;
     }
-    if (want && take) { want.dead = true; this.take(want.it); want = null; } this.want = want; this.drops = this.drops.filter((c) => !c.dead);
+    if (want && take) { if (this.canSwap(want.it)) { want.dead = true; this.chuck(true); this.take(want.it); want = null; } else this.on('nope', { why: 'Still too heavy. Throw something else' }); } this.want = want; this.drops = this.drops.filter((c) => !c.dead);
   }
   usePower(k) {
     const p = this.p, P = POWERS[k]; this.on('power', { k, ...P, x: p.x, y: p.y }); if (P.t) p.pow[k] = max(0, p.pow[k] || 0) + P.t;
@@ -356,33 +377,26 @@ export class Game {
 
   // ------------------------------------------------------------ one tick. in: { mx, my, tx, ty, dash, take, chuck }
   update(dt, inp) {
-    const p = this.p; if (this.phase === 'dead' || this.phase === 'shop') return; this.t += dt;
-    if (this.phase === 'clear') { if ((this.clearT -= dt) <= 0) { this.phase = 'shop'; this.on('shop', {}); return; } }
+    const p = this.p; if (this.phase === 'dead' || this.phase === 'landed') return; this.t += dt;
+    if (this.phase === 'clear') { if ((this.clearT -= dt) <= 0) { this.phase = 'landed'; this.heal(this.boss ? 50 : 20); this.on('landed', {}); return; } }
     for (const k in p.pow) if (p.pow[k] > 0) { p.pow[k] -= dt; if (p.pow[k] <= 0) this.on('powerEnd', { k }); }
     p.inv = max(0, p.inv - dt); p.dashCd -= dt; p.kick = max(0, p.kick - dt * 6); p.tx = inp.tx; p.ty = inp.ty; p.aim = atan2(p.ty - p.y, p.tx - p.x); p.face = p.tx > p.x ? 1 : -1;
     let mx = inp.mx, my = inp.my; const m = hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-    const heavy = max(0.5, 1 - this.over * 0.045), sp = 268 * this.s.speed * heavy * (p.pow.cart > 0 ? 1.75 : 1) * (p.pow.giant > 0 ? 1.1 : 1);
-    if (inp.dash && p.dashCd <= 0 && p.dash <= 0) { p.dash = 0.17; p.dashCd = 0.95 + this.over * 0.09; if (m > 0.1) { p.dx = mx / min(1, m); p.dy = my / min(1, m); } else { p.dx = cos(p.aim); p.dy = sin(p.aim); } this.on('dash', { x: p.x, y: p.y, a: atan2(p.dy, p.dx) }); if (this.s.peel) this.zones.push({ k: 'peel', x: p.x, y: p.y, r: 26 + 8 * this.s.peel, t: 8, T: 8, tick: 0 }); }
+    const sp = 268 * this.s.speed * (p.pow.cart > 0 ? 1.75 : 1) * (p.pow.giant > 0 ? 1.1 : 1);
+    if (inp.dash && p.dashCd <= 0 && p.dash <= 0) { p.dash = 0.17; p.dashCd = 0.95; if (m > 0.1) { p.dx = mx / min(1, m); p.dy = my / min(1, m); } else { p.dx = cos(p.aim); p.dy = sin(p.aim); } this.on('dash', { x: p.x, y: p.y, a: atan2(p.dy, p.dx) }); if (this.s.peel) this.zones.push({ k: 'peel', x: p.x, y: p.y, r: 26 + 8 * this.s.peel, t: 8, T: 8, tick: 0 }); }
     if (p.dash > 0) { p.dash -= dt; p.vx = p.dx * 960; p.vy = p.dy * 960; if (p.dash <= 0) { p.vx = p.dx * sp; p.vy = p.dy * sp; p.inv = max(p.inv, 0.08); } } else { const k = min(1, dt * 13); p.vx += (mx * sp - p.vx) * k; p.vy += (my * sp - p.vy) * k; }
     p.x += p.vx * dt; p.y += p.vy * dt; if (p.dash <= 0) this.carry(p, dt); this.wall(p, PR);
     if (inp.chuck) this.chuck(); if (inp.sel !== undefined && p.weapons.length) p.sel = (inp.sel + p.weapons.length) % p.weapons.length;
     this.moveEnemies(dt); if (this.phase === 'fight') this.weapons(dt); this.moveShots(dt); this.moveMinions(dt); this.hazards(dt); if (this.phase === 'dead') return; this.pickups(dt, inp.take); this.events(dt);
     if (this.combo && (this.comboT -= dt) <= 0) { if (this.combo > 14) this.on('comboEnd', { n: this.combo }); this.combo = 0; this.tier = 0; }
     if (this.phase === 'fight') {
-      if (!this.boss) { this.spawn(dt); if ((this.caseT -= dt) <= 0) { this.caseT = rand(7, 10); if (this.enemies.filter((e) => e.k === 'case').length < 6) this.addCase(); } const was = Math.ceil(this.time); this.time -= dt; if (this.time <= 5 && Math.ceil(this.time) !== was && this.time > 0) this.on('tick', { n: Math.ceil(this.time) }); if (this.time <= 0) this.endRound(); }
+      if (!this.boss) { this.spawn(dt); if ((this.caseT -= dt) <= 0) { this.caseT = this.M.cases * rand(0.85, 1.2); if (this.enemies.filter((e) => e.k === 'case').length < 6) this.addCase(); } const was = Math.ceil(this.time); this.time -= dt; if (this.time <= 5 && Math.ceil(this.time) !== was && this.time > 0) this.on('tick', { n: Math.ceil(this.time) }); if (this.time <= 0) this.endRound(); }
       else if (this.bossE) { this.spawn(dt); if ((this.caseT -= dt) <= 0) { this.caseT = 13; this.addCase(); } }
     }
   }
   endRound() {
-    if (this.phase !== 'fight') return; this.phase = 'clear'; this.clearT = this.boss ? 3.2 : 1.7; this.time = 0; this.ev = null; this.bad.length = 0; this.rays.length = 0; this.haz.length = 0; this.marks.length = 0; this.p.pow = {}; this.on('clear', { boss: this.boss, r: this.r });
+    if (this.phase !== 'fight') return; this.phase = 'clear'; this.clearT = this.boss ? 3.2 : 1.9; this.time = 0; this.ev = null; this.bad.length = 0; this.rays.length = 0; this.haz.length = 0; this.marks.length = 0; this.p.pow = {}; this.on('clear', { boss: this.boss, r: this.r });
     for (const e of [...this.enemies]) if (!e.dead && e.k !== 'case') { e.dead = true; this.on('die', { x: e.x, y: e.y, k: e.k, r: e.r, quiet: 1, vx: 0, vy: 0 }); }
     if (this.r === 9) this.won = true;
   }
-  // the shop: one free gift, and a shelf of things to buy
-  stock() { this.gifts = [0, 1, 2].map(() => this.roll({ min: this.boss ? 1 : 0, luck: 0.4 })); this.shelf(); this.reroll = 0; }
-  shelf() { this.goods = [0, 1, 2, 3].map((i) => { const it = this.roll({ passive: i > 1 ? 0.8 : 0.1, luck: 0.3 }); return { it, price: this.priceOf(it) }; }); }
-  rerollCost() { return Math.round((5 + this.r * 2) * (1 + this.reroll)); }
-  mealCost() { return 10 + this.r * 4; }
-  buy(i) { const g = this.goods[i]; if (!g || g.sold || this.coins < g.price) return false; this.coins -= g.price; g.sold = true; this.take(g.it); return true; }
-  sell(i) { if (this.p.weapons.length < 2) return 0; const w = this.drop(i), v = Math.round(this.priceOf(w) * 0.4 * (1 + 0.5 * (w.lv - 1))); this.coins += v; return v; }
 }
