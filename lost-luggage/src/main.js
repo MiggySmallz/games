@@ -1,5 +1,5 @@
 import { Game, TAU } from './game.js';
-import { WEAPONS, PASSIVES, AFFIX, COMBOS, POWERS, ENEMIES, RARITY, ZONES, MODES, STARTERS, FIRST_UNLOCKED, COMBO_TIERS } from './data.js';
+import { WEAPONS, PASSIVES, YOU, TUNE, AFFIX, COMBOS, POWERS, ENEMIES, RARITY, ZONES, MODES, STARTERS, FIRST_UNLOCKED, COMBO_TIERS } from './data.js';
 import { makeAtlas, iconURL } from './art.js';
 import { Renderer } from './gl.js';
 import { View } from './view.js';
@@ -16,7 +16,12 @@ save = { runs: 0, wins: 0, kills: 0, combo: 0, open: [...FIRST_UNLOCKED], ...sav
 const store = () => { if (window.LUGGAGE?.test) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
 let g, view, rend, shift = 'regular', offers = [], ready = 0, cutting = 0, mode = 'boot', demo = true, icons = {}, back = 'title', last = 0; const audio = new Audio(opts);
 const clock = (s) => `${(s / 60) | 0}:${String(Math.floor(s) % 60).padStart(2, '0')}`, kg = (n) => `${Math.round(n * 10) / 10} kg`, flight = (r) => `LL${String(r).padStart(2, '0')}`;
-const def = (it) => (it.w ? WEAPONS[it.w] : PASSIVES[it.i]), nameOf = (it) => [...(it.aff || []).map((a) => AFFIX[a].n), def(it).n].join(' '), icon = (it) => icons['i_' + (it.w || it.i)];
+// Things you can be handed: { w } a weapon, { u, w } a boost to one, { y } a boost to you, { i } a souvenir or dash trick, { meal }.
+const MEAL = { n: 'Airport Meal', d: '+50 health, right now' }, def = (it) => (it.meal ? MEAL : it.y ? YOU[it.y] : it.w ? WEAPONS[it.w] : PASSIVES[it.i]);
+const nameOf = (it) => [...(it.aff || []).map((a) => AFFIX[a].n), def(it).n].join(' '), pic = (k) => icons[k] || icons.i_package || '', icon = (it) => pic(it.y ? YOU[it.y].icon : it.meal ? 'i_meal' : 'i_' + (it.w || it.i));
+const tidy = (v) => Math.round(v * 1000) / 1000, effect = (it) => (it.u ? TUNE[it.u] : YOU[it.y]).t(tidy(it.v)), low = (s) => s[0].toLowerCase() + s.slice(1);
+// what you have of a boost already, and what you would have after taking it
+function change(it) { const own = it.u ? g.has(it.w)?.up?.[it.u] || 0 : g.p.you?.[it.y] || 0, D = it.u ? TUNE[it.u] : YOU[it.y], sum = Math.min(D.cap, own + it.v); if (it.y === 'hp') return `${tidy(g.s.hp)} to ${tidy(g.s.hp + sum - own)}`; if (it.y === 'kg') return `${kg(g.s.kg)} to ${kg(g.s.kg + sum - own)}`; if (!own) return ''; const f = (v) => (D.whole || it.y === 'regen' ? '+' + Math.round(v * 100) / 100 : `+${Math.round(v * 1000) / 10}%`); return `${f(own)} to ${f(sum)}`; }
 
 // ---------------------------------------------------------------- split-flap lettering
 const flaps = new Map(), AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -27,24 +32,25 @@ let flapT = 0; function runFlaps(dt) { if ((flapT -= dt) > 0) return; flapT = 0.
 const keys = new Set(), mouse = { x: innerWidth / 2, y: innerHeight / 2 }, act = {}, touch = { on: false }; const typing = (e) => e.target.matches?.('input');
 addEventListener('keydown', (e) => {
   if (typing(e) && e.key !== 'Escape') return; const k = e.code; if (mode === 'play' && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault(); if (e.repeat) return; keys.add(k);
-  if (mode === 'play') { if (k === 'Space' || k.startsWith('Shift')) act.dash = true; if (k === 'KeyE' || k === 'KeyF') act.take = true; if (k === 'KeyQ') act.chuck = true; if (/^Digit[1-9]$/.test(k)) act.sel = +k[5] - 1 < g.p.weapons.length ? +k[5] - 1 : g.p.sel; }
+  if (mode === 'play') { if (k === 'Space' || k.startsWith('Shift')) act.dash = true; }
+  if (mode === 'level' && k === 'Space') e.preventDefault(); // a dash you were already pressing must not pick a card
   if (mode === 'level' && /^(Digit|Numpad)[1-3]$/.test(k)) choose(+k.at(-1) - 1);
   if (k === 'Escape' || (k === 'KeyP' && (mode === 'play' || mode === 'pause'))) { if (mode === 'play') pause(); else if (mode === 'pause') resume(); else if (mode === 'how' || mode === 'opts' || mode === 'pocket') go(mode === 'pocket' ? 'title' : back); }
 });
-addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); if (mode === 'play' && !window.LUGGAGE?.test) pause(); });
+addEventListener('keyup', (e) => { keys.delete(e.code); if (mode === 'level' && e.code === 'Space') e.preventDefault(); }); addEventListener('blur', () => { keys.clear(); if (mode === 'play' && !window.LUGGAGE?.test) pause(); });
 addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') { if (e.pointerId === touch.id) { touch.x = e.clientX - touch.x0; touch.y = e.clientY - touch.y0; } return; } mouse.x = e.clientX; mouse.y = e.clientY; });
 $('c').addEventListener('pointerdown', (e) => { audio.start(); if (e.pointerType === 'touch') { touch.on = true; if (e.clientX < innerWidth * 0.6 && touch.id === undefined) { Object.assign(touch, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }); Object.assign($('stick').style, { display: 'block', left: e.clientX + 'px', top: e.clientY + 'px' }); } else act.dash = true; } else if (e.button === 2) act.dash = true; });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (e.pointerId === touch.id) { touch.id = undefined; touch.x = touch.y = 0; $('stick').style.display = 'none'; } });
-addEventListener('contextmenu', (e) => { if (mode === 'play') e.preventDefault(); }); addEventListener('wheel', (e) => { if (mode === 'play' && g.p.weapons.length) act.sel = g.p.sel + Math.sign(e.deltaY); }, { passive: true });
+addEventListener('contextmenu', (e) => { if (mode === 'play') e.preventDefault(); });
 function world(mx, my) { const v = view.eye; if (!v) return { x: g.p.x, y: g.p.y }; const k = v.W / innerWidth, x = (mx * k - v.W / 2) / v.zoom, y = (my * k - v.H / 2) / v.zoom, c = Math.cos(v.rot), s = Math.sin(v.rot); return { x: v.x + x * c + y * s, y: v.y - x * s + y * c }; }
 function input() {
   const has = (...k) => k.some((q) => keys.has(q)); let mx = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft'), my = has('KeyS', 'ArrowDown') - has('KeyW', 'ArrowUp'), t = world(mouse.x, mouse.y);
   if (touch.on) { if (touch.id !== undefined) { mx = touch.x / 44; my = touch.y / 44; } const e = g.closest(g.p.x, g.p.y, 520) || g.closest(g.p.x, g.p.y, 520, null, true); t = e ? { x: e.x, y: e.y } : { x: g.p.x + g.p.vx, y: g.p.y + g.p.vy + 0.01 }; }
-  const i = { mx, my, tx: t.x, ty: t.y, dash: act.dash, take: act.take || (touch.on && act.dash && g.want), chuck: act.chuck, sel: act.sel }; act.dash = act.take = act.chuck = false; act.sel = undefined; return i;
+  const i = { mx, my, tx: t.x, ty: t.y, dash: !!act.dash }; act.dash = false; return i;
 }
 // the fight behind the title screen plays itself
 function autopilot() { const p = g.p, t = g.t, e = g.closest(p.x, p.y, 480) || g.closest(p.x, p.y, 700, null, true); let ax = Math.cos(t * 0.5) + (g.W * 0.36 - p.x) * 0.004, ay = Math.sin(t * 0.7) + (g.H / 2 - p.y) * 0.004; g.near(p.x, p.y, 130, (o, q) => { if (o.k === 'case') return; ax += ((p.x - o.x) / q) * 1.3; ay += ((p.y - o.y) / q) * 1.3; }); p.hp = g.s.hp; return { mx: ax, my: ay, tx: e ? e.x : p.x + 100, ty: e ? e.y : p.y, dash: Math.random() < 0.004 }; }
-function startDemo() { demo = true; g = new Game({ on: listen, start: 'fireworks' }); g.pending = 0; for (const w of ['disco', 'marbles', 'adapter', 'cat', 'umbrella']) g.take({ w, rar: 2, aff: ['volatile'], lv: 2 }); g.r = 4; g.next(); g.time = 1e9; g.len = 2e9; view.quiet = true; }
+function startDemo() { demo = true; g = new Game({ on: listen, start: 'fireworks' }); g.pending = 0; for (const w of ['disco', 'marbles', 'adapter', 'cat', 'umbrella']) g.take({ w, rar: 2, aff: ['volatile'] }); g.r = 4; g.next(); g.time = 1e9; g.len = 2e9; view.quiet = true; }
 
 // ---------------------------------------------------------------- what the rules announce
 let news = 0; const newsQ = [];
@@ -54,13 +60,13 @@ function feed(img, text, col) { if (demo) return; const d = el('div'), i = el('i
 function listen(k, d) {
   if (!view) return; if (k === 'round') { view.reset(g || this); return; } view.on(k, d); if (demo) return;
   switch (k) {
-    case 'take': { const it = d.it, w = it.w && g.has(it.w); feed(icon(it), nameOf(it) + (d.up ? (w ? `, now level ${w.lv}` : `, ×${g.p.passives[it.i]}`) : ''), RARITY[it.rar || 0].c); break; }
+    case 'take': { const it = d.it, n = it.i && g.p.passives[it.i]; feed(icon(it), it.u ? `${def(it).n}: ${low(effect(it))}` : it.y ? effect(it) : it.meal ? MEAL.d : nameOf(it) + (n > 1 ? `, ×${n}` : ''), RARITY[it.rar || 0].c); break; }
     case 'combo': say(d.n, d.d, '#8fe36b', 2.8); break; case 'power': say(d.n, d.d, d.c, 1.6, true); break; case 'event': say(d.n, d.d, '', 2.6); break;
-    case 'tier': say(d.n, d.i > 1 ? 'Power-up dropped' : '', '#ff7bc0', 1.2); break; case 'confiscate': say('Confiscated', `They took your ${def(d.w).n}. Hurt them to get it back`, '#5fc0ff', 2.8, true); break; case 'returned': say('Returned to owner', def(d.it).n, '#8fe36b', 1.8); break;
+    case 'tier': say(d.n, d.i > 1 ? 'Power-up dropped' : '', '#ff7bc0', 1.2); break; case 'confiscate': say('Impounded', `Customs has your ${WEAPONS[d.w.w].n}. Hurt them to get it back`, '#5fc0ff', 2.8, true); break; case 'returned': say('Returned to owner', WEAPONS[(d.w || d.it).w].n, '#8fe36b', 1.8); break;
     case 'strike': if (g.t - (g.struck || -99) > 12) { g.struck = g.t; say('Strike', '', '#fff', 0.9); } break; case 'revive': say('Claim approved', 'Your travel insurance paid out', '#8fe36b', 2.4, true); break; case 'escaped': say('It got away', '', '#c9c6dc', 1.4); break; case 'nope': feed(icons.i_package, d.why); break;
     case 'clear': say(d.boss ? 'Collected' : 'Flight closed', d.boss ? 'Grab everything it dropped' : 'All luggage cleared', '#8fe36b', d.boss ? 3 : 1.6, true); break;
     case 'spawn': if (d.big) say(ENEMIES[d.k].n, ENEMIES[d.k].boss, '#ff2f86', 2.6, true); break;
-    case 'landed': break; case 'level': say(d.boss ? 'First class upgrade' : `Level ${d.n}`, '', '#4fe0ff', 0.7, true); ready = d.boss ? 0 : 0.35; break; case 'dead': deadT = 2.1; break;
+    case 'landed': break; case 'level': if (d.boss) say('First class upgrade', '', '#4fe0ff', 0.7, true); ready = d.boss ? 0 : 0.18; break; case 'dead': deadT = 2.1; break;
   }
 }
 let deadT = 0;
@@ -68,22 +74,32 @@ let deadT = 0;
 // ---------------------------------------------------------------- screens
 function go(id) { mode = id; for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); document.body.classList.toggle('playing', id === 'play'); if (id === 'title') { flap($('logo'), 'Lost luggage', 26); for (const m in MODES) $('b-' + m).textContent = save.won[m] ? `Won ${save.won[m]}×. Best: flight ${save.best[m]}` : save.best[m] ? `Best: flight ${save.best[m]} of 9` : MODES[m].d; } const f = document.querySelector('.screen.on .go') || document.querySelector('.screen.on button'); if (id !== 'play') { f?.focus({ preventScroll: true }); $(id)?.scrollTo(0, 0); } else document.activeElement?.blur(); }
 function tag(it, o = {}) {
-  const D = def(it), own = it.w ? g?.has?.(it.w) : 0, b = el(o.act ? 'button' : 'div', 'tag'); b.style.setProperty('--r', RARITY[it.rar || 0].c); const im = el('img'); im.src = icon(it); im.alt = ''; b.append(im, el('b', '', nameOf(it)), el('span', 'k', it.w ? kg(g?.kgOf ? g.kgOf(it) : D.kg) + (o.lv ? `, level ${it.lv}` : '') : o.count ? `You have ${o.count}` : 'Weighs nothing'), el('p', '', D.d));
-  if (it.aff?.length) b.append(el('p', 'aff', it.aff.map((a) => AFFIX[a].d).join('. ')));
-  if (!o.mine && !o.start && it.w) { if (own) b.append(el('p', 'mate', `Level ${own.lv} to ${Math.min(6, own.lv + it.lv)}, for no extra weight`)); else { const c = Object.values(COMBOS).find((c) => c.w.includes(it.w) && c.w.some((k) => k !== it.w && g.has(k))); if (c) b.append(el('p', 'mate', `With your ${WEAPONS[c.w.find((k) => k !== it.w)].n}: ${c.d.toLowerCase()}`)); } }
+  const D = def(it), small = it.u || it.y, b = el(o.act ? 'button' : 'div', small || it.meal ? 'tag small' : 'tag'); b.style.setProperty('--r', RARITY[it.rar || 0].c); const im = el('img'); im.src = icon(it); im.alt = ''; const art = el('span', 'art'); art.append(im); if (it.u) { const m = el('img', 'badge'); m.src = pic(TUNE[it.u].icon); m.alt = ''; art.append(m); } b.append(art); const txt = el('span', 'txt'); b.append(txt);
+  if (small) { const c = change(it); txt.append(el('b', '', effect(it)), el('span', 'k', D.n)); if (c) txt.append(el('span', 'k now', c)); }
+  else {
+    const had = it.i ? g?.p.passives[it.i] || 0 : 0; if (o.key && !it.meal) txt.append(el('span', D.dash ? 'lab dash' : 'lab', (had ? 'Another ' : 'New ') + (D.dash ? 'dash trick' : 'item')));
+    txt.append(el('b', '', nameOf(it))); const k = it.w ? kg(g?.kgOf ? g.kgOf(it) : D.kg) + (o.mine ? `, level ${it.lv}` : '') : o.count ? `You have ${o.count}` : had ? `You have ${had}` : ''; if (k) txt.append(el('span', 'k', k)); b.append(el('p', '', D.d));
+    if (it.aff?.length) b.append(el('p', 'aff', it.aff.map((a) => AFFIX[a].d).join('. '))); if (it.held) b.append(el('p', 'mate', 'Impounded. Hurt Customs to get it back'));
+    if (o.mine && it.w) { const l = Object.entries(it.up || {}).filter(([, v]) => v).map(([k, v]) => TUNE[k].t(tidy(v))); if (l.length) b.append(el('p', 'ups', l.join('. '))); }
+    if (!o.mine && !o.start && it.w) { const c = Object.values(COMBOS).find((c) => c.w.includes(it.w) && c.w.some((k) => k !== it.w && g.has(k))); if (c) b.append(el('p', 'mate', `With your ${WEAPONS[c.w.find((k) => k !== it.w)].n}: ${low(c.d)}`)); }
+  }
   if (o.key) b.append(el('kbd', '', String(o.key))); if (o.act) b.onclick = o.act; return b;
 }
 function pocket() { audio.start(); const l = [...STARTERS].sort(() => Math.random() - 0.5).slice(0, 3); $('starts').replaceChildren(...l.map((w) => tag({ w, rar: 0, aff: [], lv: 1 }, { start: 1, act: () => begin(w) }))); go('pocket'); $('starts').firstChild.focus(); }
 function begin(start) { audio.start(); audio.s('synergy'); demo = false; view.quiet = false; $('feed').replaceChildren(); newsQ.length = 0; news = 0; kitKey = ''; deadT = 0; let first = true; g = null; g = new Game({ on: (k, d) => { if (k === 'round' && first) return; listen(k, d); }, unlocked: save.open, start, mode: shift }); first = false; view.reset(g); go('play'); intro(); }
 function intro() { say(`Flight ${flight(g.r)}`, `${ZONES[g.zone]}. ${g.boss ? 'Something big is on the belt' : `Survive for ${Math.round(g.time)} seconds`}`, '', 2.4, true); audio.s('chime'); }
 // levelling up: the fight stops and you take one of three
-function levelUp() { offers = g.offer(); const rich = g.rich > 0; flap($('lvh'), rich ? 'First class' : g.t < 1 ? 'Hand luggage' : `Level ${g.level - g.pending + 1 + g.rich}`, 6); $('lvp').textContent = rich ? 'You beat the boss. Take something good' : g.t < 1 ? `Mayhem starts you off with ${g.pending} extra${g.pending > 1 ? 's' : ''}` : 'Pick one'; $('offer').replaceChildren(...offers.map((it, i) => tag(it, { key: i + 1, act: () => choose(i) }))); $('lvk').textContent = `Your bag: ${kg(g.kg)} of ${kg(g.s.kg)}`; keys.clear(); lock = performance.now() + 380; go('level'); }
+function levelUp() { offers = g.offer(); const rich = g.rich > 0; flap($('lvh'), rich ? 'First class' : g.t < 1 ? 'Hand luggage' : `Level ${g.level - g.pending + 1 + g.rich}`, 6); $('lvp').textContent = rich ? 'You beat the boss. Take something good' : g.t < 1 ? `Mayhem starts you off with ${g.pending} extra${g.pending > 1 ? 's' : ''}` : g.pending > 1 ? `Pick one. ${g.pending - 1} more after this` : 'Pick one'; $('offer').replaceChildren(...offers.map((it, i) => tag(it, { key: i + 1, act: () => choose(i) }))); $('lvk').textContent = `Your bag: ${kg(g.kg)} of ${kg(g.s.kg)}`; lock = performance.now() + 250; go('level'); }
 let lock = 0;
 function choose(i) { if (mode !== 'level' || !offers[i] || performance.now() < lock) return; g.choose(offers[i]); audio.s('buy'); if (g.pending) levelUp(); else { ready = 0; go('play'); } }
 function nextFlight() { newsQ.length = 0; g.next(); go('play'); intro(); }
 // between flights: a quick blink, then straight on
 function depart() { if (cutting) return; cutting = 1; $('cut').classList.add('on'); setTimeout(() => { if (cutting && g.phase === 'landed') nextFlight(); $('cut').classList.remove('on'); cutting = 0; }, 260); }
-function pause() { go('pause'); $('pkit').textContent = `Your bag: ${kg(g.kg)} of ${kg(g.s.kg)}`; $('pitems').replaceChildren(...g.p.weapons.map((w) => tag(w, { mine: 1, lv: 1 })), ...Object.entries(g.p.passives).map(([i, n]) => tag({ i, rar: PASSIVES[i].rare || 0 }, { mine: 1, count: n }))); }
+function pause() {
+  go('pause'); $('pkit').textContent = `Your bag: ${kg(g.kg)} of ${kg(g.s.kg)}`; const things = Object.entries(g.p.passives).filter(([, n]) => n), group = (title, list, cls) => { if (!list.length) return []; const r = el('div', cls); r.append(...list); return [el('h3', '', title), r]; }, tags = (dash) => things.filter(([i]) => !!PASSIVES[i].dash === dash).map(([i, n]) => tag({ i, rar: PASSIVES[i].rare || 0 }, { mine: 1, count: n }));
+  $('pitems').replaceChildren(...g.p.weapons.map((w) => tag(w, { mine: 1 }))); const you = Object.entries(g.p.you || {}).filter(([, v]) => v).map(([k, v]) => { const d = el('div'), i = el('img'); i.src = pic(YOU[k].icon); i.alt = ''; d.append(i, el('span', '', YOU[k].t(tidy(v)))); return d; });
+  $('pyou').replaceChildren(...group('You', you, 'you'), ...group('Dash tricks', tags(true), 'row'), ...group('Souvenirs', tags(false), 'row'));
+}
 function resume() { audio.start(); go('play'); }
 function over(won) {
   save.runs++; const was = save.best[g.mode] || 0, better = g.r > was; save.best[g.mode] = Math.max(was, g.r); if (won) save.won[g.mode] = (save.won[g.mode] || 0) + 1; save.kills += g.kills; save.combo = Math.max(save.combo, g.bestCombo); const locked = Object.keys(WEAPONS).filter((k) => !save.open.includes(k)).sort(() => Math.random() - 0.5), got = locked.slice(0, won ? 3 : g.r >= 4 ? 2 : 1); save.open.push(...got); store();
@@ -98,15 +114,16 @@ document.addEventListener('click', (e) => { if (e.target.closest('button')) { au
 // ---------------------------------------------------------------- heads-up display
 let kitKey = '', hudT = {}; const set = (e, k, v) => { const id = k + (e.id || e.className); if (hudT[id] !== v) { hudT[id] = v; if (k === 'text') e.textContent = v; else e.style.setProperty(k, v); } };
 const H = { hp: document.querySelector('#hp .bar i'), h: document.querySelector('#hp .h'), c: document.querySelector('#hp .c'), mi: document.querySelector('#miles i'), bb: document.querySelector('#boss .bar i'), bn: document.querySelector('#boss b'), cb: document.querySelector('#combo b'), cs: document.querySelector('#combo span'), ci: document.querySelector('#combo i'), sc: document.querySelector('#scale i'), st: document.querySelector('#scale span'), it: document.querySelector('#kit .items') };
-H.hp.id = 'h1'; H.bb.id = 'h2'; H.bn.id = 'h3'; H.cb.id = 'h4'; H.cs.id = 'h5'; H.ci.id = 'h6'; H.sc.id = 'h7'; H.st.id = 'h8'; H.h.id = 'h9'; H.c.id = 'h10'; H.mi.id = 'h11';
+H.hp.id = 'h1'; H.bb.id = 'h2'; H.bn.id = 'h3'; H.cb.id = 'h4'; H.cs.id = 'h5'; H.ci.id = 'h6'; H.sc.id = 'h7'; H.st.id = 'h8'; H.h.id = 'h9'; H.c.id = 'h10'; H.mi.id = 'h11'; let pips = [];
 function hud() {
   const p = g.p, f = Math.max(0, p.hp / g.s.hp); set(H.hp, 'width', (f * 100).toFixed(1) + '%'); H.hp.classList.toggle('low', f < 0.3); set(H.h, 'text', `${Math.ceil(p.hp)} of ${g.s.hp}`); set(H.c, 'text', `Level ${g.level}`); set(H.mi, 'width', Math.min(100, (g.miles / g.need()) * 100).toFixed(1) + '%');
+  const most = 1 + (g.s.skates || 0), full = p.dashes ?? (p.dashCd <= 0 ? most : 0), part = Math.max(0, Math.min(1, 1 - Math.max(0, p.dashCd) / (p.dashMax || 0.95))); if (pips.length !== most) { pips = Array.from({ length: most }, () => el('i')); $('dash').replaceChildren(el('span', '', 'Dash'), ...pips); } pips.forEach((e, i) => { e.style.setProperty('--f', (i < full ? 100 : i === full ? Math.round(part * 100) : 0) + '%'); e.classList.toggle('on', i < full); });
   const b = g.bossE; $('timer').hidden = !!b || (g.boss && g.phase === 'fight'); $('boss').hidden = !b; if (b) { set(H.bn, 'text', ENEMIES[b.k].n); set(H.bb, 'width', (Math.max(0, b.hp / b.max) * 100).toFixed(1) + '%'); } else { set($('where'), 'text', `Flight ${flight(g.r)}, ${ZONES[g.zone]}`); flap($('clock'), clock(Math.max(0, Math.ceil(g.time))), 0); }
   const on = g.combo > 4; $('combo').classList.toggle('on', on); if (on) { set(H.cb, 'text', String(g.combo)); set(H.cs, 'text', g.tier ? COMBO_TIERS[g.tier - 1][1] : 'in a row'); set(H.ci, 'width', Math.max(0, g.comboT / 2.6) * 110 + 'px'); }
   const act = Object.keys(p.pow).filter((k) => p.pow[k] > 0), pk = act.join(); if ($('pows').dataset.k !== pk) { $('pows').dataset.k = pk; $('pows').replaceChildren(...act.map((k) => { const d = el('div'), i = el('img'); i.src = icons['p_' + k]; i.alt = POWERS[k].n; d.append(i); d.style.setProperty('--c', POWERS[k].c); return d; })); } act.forEach((k, i) => $('pows').children[i].style.setProperty('--f', Math.min(100, (p.pow[k] / POWERS[k].t) * 100) + '%'));
-  const key = p.weapons.map((w) => w.id + '.' + w.lv + '.' + w.rar).join() + '|' + p.sel; if (key !== kitKey) { kitKey = key; H.it.replaceChildren(...p.weapons.map((w, i) => { const d = el('div', i === p.sel && p.weapons.length > 1 ? 'sel' : ''), im = el('img'); im.src = icon(w); im.alt = def(w).n; d.style.setProperty('--r', RARITY[w.rar].c); d.append(im); if (w.lv > 1) d.append(el('b', '', String(w.lv))); return d; })); }
+  const key = p.weapons.map((w) => w.id + '.' + w.lv + '.' + w.rar + (w.held ? 'h' : '')).join(); if (key !== kitKey) { kitKey = key; H.it.replaceChildren(...p.weapons.map((w) => { const d = el('div', w.held ? 'held' : ''), im = el('img'); im.src = icon(w); im.alt = def(w).n + (w.held ? ', impounded' : ''); d.style.setProperty('--r', RARITY[w.rar].c); d.append(im); if (w.lv > 1) d.append(el('b', '', String(w.lv))); return d; })); }
   set(H.sc, 'width', Math.min(100, (g.kg / g.s.kg) * 100).toFixed(1) + '%'); set(H.st, 'text', `${kg(g.kg)} of ${kg(g.s.kg)}`);
-  const w = g.want, e = $('want'), id = w ? w.id + ':' + g.kg + ':' + p.sel : ''; if (e.dataset.k !== id) { e.dataset.k = id; e.classList.toggle('on', !!w); if (w) { const mine = p.weapons[p.sel]; if (g.canSwap(w.it)) e.replaceChildren(el('kbd', '', 'E'), ` Throw your ${def(mine).n} and take the ${nameOf(w.it)}`); else e.textContent = `${nameOf(w.it)} is too heavy, even without your ${def(mine).n}`; } }
+  const w = g.want, e = $('want'), id = w ? w.id + ':' + g.kg + ':' + g.s.kg : ''; if (e.dataset.k !== id) { e.dataset.k = id; e.classList.toggle('on', !!w); if (w) e.textContent = `${nameOf(w.it)} is too heavy. You need to carry ${kg(Math.max(0.1, g.kg + g.kgOf(w.it) - g.s.kg))} more`; }
 }
 
 // ---------------------------------------------------------------- the loop
@@ -120,7 +137,7 @@ function frame(real) {
 addEventListener('resize', () => rend?.resize());
 (async () => {
   await Promise.all([[f5, 500], [f6, 600], [f7, 700]].map(async ([src, weight]) => { const f = new FontFace('Barlow Condensed', `url(${src})`, { weight: String(weight) }); await f.load(); document.fonts.add(f); }));
-  const atlas = makeAtlas(); for (const k in atlas.uv) if (/^[ip]_/.test(k)) icons[k] = iconURL(k); rend = new Renderer($('c'), atlas); view = new View(rend, audio, opts);
+  const atlas = makeAtlas(); for (const k in atlas.uv) if (/^[ips]_/.test(k)) icons[k] = iconURL(k); rend = new Renderer($('c'), atlas); view = new View(rend, audio, opts);
   startDemo(); view.reset(g); document.body.classList.add('ready'); go('title');
   window.LUGGAGE = { game: () => g, view, audio, rend, save, frame, begin, go, over, levelUp, choose, nextFlight, unlock: () => (lock = 0), setShift: (m) => (shift = m), mode: () => mode, act, keys, mouse };
   last = performance.now(); const loop = (n) => { requestAnimationFrame(loop); const d = Math.min(0.1, Math.max(0, (n - last) / 1000)); last = n; if (!window.LUGGAGE.manual) frame(d); }; requestAnimationFrame(loop);

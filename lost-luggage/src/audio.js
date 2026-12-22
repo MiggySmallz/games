@@ -1,7 +1,7 @@
 // Every sound is made on the spot. Lounge music in the menus; the same chords as fast drum and bass in a fight.
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12), R = (a, b) => a + Math.random() * (b - a);
 const CH = [[50, 65, 69, 72, 76], [43, 65, 69, 71, 76], [48, 64, 67, 71, 74], [45, 61, 67, 70, 76]], BOSS = [[38, 62, 65, 69, 74], [39, 63, 67, 70, 74], [38, 62, 65, 69, 72], [45, 61, 64, 67, 70]];
-const GAP = { hit: 0.035, die: 0.03, coin: 0.035, tick: 0.05, pop: 0.05, boom: 0.05, zap: 0.06, crit: 0.05, dryer: 0.06, needles: 0.07, knock: 0.06, block: 0.05, cat: 0.08, quack: 0.07, spit: 0.08, slip: 0.1, unzip: 0.05 };
+const GAP = { elbow: 0.05, bubble: 0.03, tune: 0.04, hit: 0.035, die: 0.03, coin: 0.035, tick: 0.05, pop: 0.05, boom: 0.05, zap: 0.06, crit: 0.05, dryer: 0.06, needles: 0.07, knock: 0.06, block: 0.05, cat: 0.08, quack: 0.07, spit: 0.08, slip: 0.1, unzip: 0.05 };
 export class Audio {
   constructor(o) { this.o = o; this.last = {}; this.mode = 'lounge'; this.heat = 0; this.step = 0; this.live = 0; this.coinN = 0; }
   start() {
@@ -43,17 +43,21 @@ export class Audio {
       case 'mic': T('sawtooth', 233, 311, 0.2, 0.13, { lp: 1500, rev: 0.5 }); T('sawtooth', 350, 466, 0.2, 0.08, { lp: 1700, rev: 0.5 }); break;
       case 'clock': for (let i = 0; i < 12; i++) T('square', i % 2 ? 2100 : 1750, i % 2 ? 2100 : 1750, 0.04, 0.09, { t: i * 0.045, lp: 5200 }); break;
       case 'cat': T('sawtooth', 900, 1500, 0.05, 0.07, { lp: 3200 }); N('highpass', 3500, 6000, 0.06, 0.13); break; case 'vacuum': T('sawtooth', 70, 420, 0.5, 0.17, { lp: 900, a: 0.08 }); N('bandpass', 300, 1500, 0.6, 0.15, { a: 0.1 }); break;
-      case 'package': T('sine', 1000, 1000, 0.05, 0.1); T('sine', 1500, 1500, 0.05, 0.1, { t: 0.07 }); break; case 'chuck': N('bandpass', 300, 1400, 0.25, 0.32, { q: 1.2, a: 0.05 }); break;
+      case 'package': T('sine', 1000, 1000, 0.05, 0.1); T('sine', 1500, 1500, 0.05, 0.1, { t: 0.07 }); break;
       // hits
       case 'hit': N('bandpass', 1500, 700, 0.045, 0.2, { q: 0.9 }); T('triangle', 330, 150, 0.05, 0.13); break; case 'crit': N('highpass', 2400, 1200, 0.08, 0.24); T('square', 880, 440, 0.08, 0.1, { lp: 4000 }); break; case 'knock': T('triangle', 240, 130, 0.07, 0.3); break;
       case 'die': N('lowpass', 1700, 260, 0.13, 0.27); T('square', 290, 70, 0.11, 0.11, { lp: 1500 }); break; case 'unzip': N('bandpass', 700, 3900, 0.19, 0.42, { q: 3 }); T('triangle', 190, 90, 0.13, 0.3); break;
       case 'pop': T('sine', 420, 90, 0.09, 0.26); N('lowpass', 2200, 400, 0.08, 0.2); break; case 'boom': T('sine', 160, 34, 0.42, 0.62); N('lowpass', 2400, 120, 0.42, 0.55, { rev: 0.25 }); break; case 'tick': T('sine', 2400, 1900, 0.03, 0.07); break; case 'block': T('triangle', 1500, 2100, 0.08, 0.17); break;
       case 'slip': T('sine', 400, 1500, 0.2, 0.18); break;
       // you
-      case 'dash': N('bandpass', 500, 2300, 0.15, 0.3, { q: 1, a: 0.02 }); break; case 'hurt': T('sawtooth', 320, 70, 0.28, 0.34, { lp: 1700, dist: 1 }); N('lowpass', 1500, 200, 0.2, 0.45); break; case 'nom': for (let i = 0; i < 3; i++) N('bandpass', 1100, 500, 0.06, 0.3, { t: i * 0.09, q: 2 }); break;
+      case 'dash': N('bandpass', 500, 2600, 0.17, 0.34, { q: 1, a: 0.02 }); T('sine', 180, 420, 0.1, 0.1); break;
+      case 'dashfire': N('lowpass', 500, 2600, 0.32, 0.36, { a: 0.05 }); N('bandpass', 1500, 600, 0.3, 0.12, { t: 0.06, q: 0.7 }); break; case 'dashzap': T('sawtooth', 2600, 160, 0.16, 0.17); T('square', 90, 60, 0.18, 0.13, { lp: 1400 }); N('highpass', 3500, 6500, 0.14, 0.2); break;
+      case 'elbow': T('sine', 210, 55, 0.13, 0.5); N('lowpass', 1900, 350, 0.07, 0.38); break; case 'popper': N('highpass', 1500, 4500, 0.07, 0.42); T('square', 500, 1900, 0.16, 0.08, { lp: 4500 }); this.bells([84, 88, 91, 96], 0.035, 'triangle', 0.09, 0.2, { t: 0.05 }); break;
+      case 'dashice': N('highpass', 6200, 2600, 0.28, 0.17, { rev: 0.4 }); this.bells([91, 95, 98], 0.022, 'sine', 0.09, 0.35); break; case 'decoy': N('bandpass', 700, 420, 0.07, 0.35, { q: 2 }); T('triangle', 260, 200, 0.07, 0.24, { t: 0.05 }); break; case 'decoyPop': T('sine', 240, 45, 0.24, 0.48); N('bandpass', 1300, 380, 0.22, 0.42, { q: 0.8 }); break;
+      case 'bubble': T('sine', 620, 1500, 0.05, 0.2); break; case 'hurt': T('sawtooth', 320, 70, 0.28, 0.34, { lp: 1700, dist: 1 }); N('lowpass', 1500, 200, 0.2, 0.45); break; case 'nom': for (let i = 0; i < 3; i++) N('bandpass', 1100, 500, 0.06, 0.3, { t: i * 0.09, q: 2 }); break;
       case 'coin': { this.coinN = t - (this.coinT || 0) < 0.45 ? Math.min(14, this.coinN + 1) : 0; this.coinT = t; const f = mtof(84 + [0, 2, 4, 7, 9][this.coinN % 5] + 12 * ((this.coinN / 5) | 0)); this.tone('square', f, f, 0.05, 0.045, { ...o, lp: 6000 }); this.tone('sine', f * 1.5, f * 1.5, 0.12, 0.06, { t: 0.035 }); break; }
       case 'pickup0': this.bells([67, 72, 76], 0.05, 'triangle', 0.17, 0.25); break; case 'pickup1': this.bells([69, 74, 78, 81], 0.05, 'triangle', 0.18, 0.3); break; case 'pickup2': this.bells([69, 73, 76, 81, 85], 0.055, 'triangle', 0.19, 0.4); break; case 'pickup3': this.bells([64, 71, 76, 80, 83, 88, 92], 0.06, 'triangle', 0.2, 0.6); this.bells([52, 59, 64], 0, 'sawtooth', 0.07, 0.8, { lp: 1800 }); break;
-      case 'levelup': this.bells([72, 79, 84, 91], 0.045, 'square', 0.08, 0.2, { lp: 5000 }); T('sine', 200, 900, 0.2, 0.14); break; case 'power': T('sawtooth', 110, 880, 0.35, 0.18, { lp: 3000 }); this.bells([60, 67, 72, 76, 79, 84], 0.04, 'square', 0.09, 0.4, { lp: 4200 }); break; case 'powerend': T('triangle', 700, 220, 0.3, 0.17); break;
+      case 'tune': this.bells([79, 86], 0.045, 'triangle', 0.13, 0.16); break; case 'levelup': this.bells([72, 79, 84, 91], 0.045, 'square', 0.08, 0.2, { lp: 5000 }); T('sine', 200, 900, 0.2, 0.14); break; case 'power': T('sawtooth', 110, 880, 0.35, 0.18, { lp: 3000 }); this.bells([60, 67, 72, 76, 79, 84], 0.04, 'square', 0.09, 0.4, { lp: 4200 }); break; case 'powerend': T('triangle', 700, 220, 0.3, 0.17); break;
       case 'synergy': this.bells([57, 64, 69, 73, 76, 81, 85, 88], 0.05, 'sawtooth', 0.09, 0.6, { lp: 3400 }); N('highpass', 2000, 8000, 0.6, 0.1, { a: 0.3 }); break;
       case 'nope': T('square', 170, 150, 0.09, 0.14, { lp: 900 }); T('square', 150, 130, 0.12, 0.14, { t: 0.11, lp: 900 }); break; case 'ui': T('triangle', 660, 880, 0.05, 0.13); break; case 'flap': N('bandpass', 2600, 1600, 0.018, 0.1, { q: 2 }); break; case 'buy': N('highpass', 3500, 5000, 0.05, 0.2); this.bells([84, 91], 0.07, 'square', 0.09, 0.25, { lp: 6000 }); break;
       // them

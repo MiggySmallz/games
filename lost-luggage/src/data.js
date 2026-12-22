@@ -1,4 +1,5 @@
 // Everything you can find, and everything that wants to eat you.
+import { DASH_ITEMS } from './dash.js';
 export const RARITY = [
   { n: 'Economy', c: '#c3ccd0' }, { n: 'Premium', c: '#5fc0ff' }, { n: 'Business', c: '#cf95ff' }, { n: 'First Class', c: '#ffd34d' },
 ];
@@ -59,29 +60,46 @@ export const COMBOS = {
   donotopen: { w: ['vacuum', 'package'], n: 'Do Not Open', d: 'Black holes end with three surprises' },
 };
 
-// Souvenirs weigh nothing and stack, five of each unless max says otherwise.
+// Small boosts. Most level-ups are these: some for you, some for one weapon you carry.
+// v is one step, cap is the most it can add up to. The rarity of the offer multiplies the step (STEP).
+export const STEP = [1, 1.5, 2, 3];
+export const YOU = {
+  hp: { n: 'Health', v: 8, cap: 160, icon: 's_hp', t: (v) => `+${v} health` },
+  speed: { n: 'Move speed', v: 0.03, cap: 0.45, icon: 's_speed', t: (v) => `+${pct(v)} move speed` },
+  dmg: { n: 'Muscle', v: 0.05, cap: 2, icon: 's_dmg', t: (v) => `+${pct(v)} damage with everything` },
+  rate: { n: 'Caffeine', v: 0.04, cap: 1.2, icon: 's_rate', t: (v) => `+${pct(v)} attack speed with everything` },
+  size: { n: 'Reach', v: 0.04, cap: 0.8, icon: 's_size', t: (v) => `+${pct(v)} size of everything` },
+  crit: { n: 'Luck of the draw', v: 0.025, cap: 0.5, icon: 's_crit', t: (v) => `+${pct(v)} chance of a critical hit` },
+  critD: { n: 'Cheap shot', v: 0.12, cap: 1.5, icon: 's_critD', t: (v) => `Critical hits do ${pct(v)} more` },
+  armor: { n: 'Thick coat', v: 0.03, cap: 0.45, icon: 's_armor', t: (v) => `Take ${pct(v)} less damage` },
+  regen: { n: 'Second wind', v: 0.2, cap: 2.5, icon: 's_regen', t: (v) => `Heal ${v} health a second` },
+  dash: { n: 'Quick feet', v: 0.05, cap: 0.5, icon: 's_dash', t: (v) => `Dash again ${pct(v)} sooner` },
+  mag: { n: 'Long arms', v: 0.2, cap: 2.5, icon: 's_mag', t: (v) => `+${pct(v)} pickup range` },
+  miles: { n: 'Frequent flyer', v: 0.05, cap: 0.6, icon: 's_miles', t: (v) => `+${pct(v)} air miles` },
+  kg: { n: 'Strong back', v: 1, cap: 30, icon: 's_kg', t: (v) => `Carry ${v} kg more` },
+};
+export const TUNE = {
+  dmg: { n: 'damage', v: 0.12, cap: 3, icon: 's_dmg', t: (v) => `+${pct(v)} damage` },
+  rate: { n: 'speed', v: 0.08, cap: 1.2, icon: 's_rate', t: (v) => `Works ${pct(v)} faster` },
+  size: { n: 'size', v: 0.08, cap: 1, icon: 's_size', t: (v) => `+${pct(v)} size` },
+  crit: { n: 'critical hits', v: 0.05, cap: 0.6, icon: 's_crit', t: (v) => `+${pct(v)} critical hits` },
+  n: { n: 'extra', whole: 1, rare: 2, v: 1, cap: 4, icon: 's_n', t: (v) => `+${v} of everything it fires` },
+  pierce: { n: 'pierce', whole: 1, rare: 1, v: 1, cap: 4, icon: 's_pierce', t: (v) => `Goes through ${v} more` },
+  bounce: { n: 'bounce', whole: 1, rare: 1, v: 1, cap: 4, icon: 's_bounce', t: (v) => `+${v} bounce` },
+};
+const pct = (v) => Math.round(v * 1000) / 10 + '%', ALL = ['dmg', 'rate', 'size', 'crit', 'n'], SHOTS = [...ALL, 'pierce', 'bounce'];
+export const tunesOf = (w) => ({ marbles: SHOTS, needles: SHOTS, bowling: SHOTS, toaster: SHOTS, boomerang: ALL, clock: ['dmg', 'rate', 'crit'], globe: ['dmg', 'rate', 'size', 'crit']})[w] || ALL;
+
+// Souvenirs do something a stat can't. They weigh nothing and stack up to max.
 export const PASSIVES = {
-  shoes: { n: 'Running Shoes', d: '+10% speed', f: (s) => (s.speed += 0.1) },
-  espresso: { n: 'Espresso Pot', d: '+14% attack speed', f: (s) => (s.rate += 0.14) },
-  protein: { n: 'Protein Powder', d: '+16% damage', f: (s) => (s.dmg += 0.16) },
-  glass: { n: 'Magnifying Glass', d: '+16% size of everything', f: (s) => (s.size += 0.16) },
-  bogof: { n: 'Two-for-One Voucher', d: '+1 of everything you fire', rare: 2, max: 4, f: (s) => (s.proj += 1) },
-  dice: { n: 'Lucky Dice', d: '+10% critical hits', f: (s) => (s.crit += 0.1) },
-  shades: { n: 'Sunglasses', d: 'Critical hits do +60% more', f: (s) => (s.critD += 0.6) },
-  magnet: { n: 'Fridge Magnet', d: '+60% pickup range', f: (s) => (s.mag += 0.6) },
-  pillow: { n: 'Neck Pillow', d: '+25 health', f: (s) => (s.hp += 25) },
-  teeth: { n: 'Plastic Fangs', d: 'Kills can heal you', f: (s) => (s.leech += 0.05) },
-  battery: { n: 'Dodgy Battery', d: 'The dead can explode', f: (s) => (s.boom += 0.12) },
-  chilli: { n: 'Ghost Chilli', d: 'Any hit can start a fire', f: (s) => (s.burn += 0.12) },
-  bands: { n: 'Rubber Bands', d: '+1 bounce, +1 pierce', f: (s) => { s.bounce++; s.pierce++; } },
-  allowance: { n: 'Extra Allowance', d: 'Carry 3 kg more', max: 99, f: (s) => (s.kg += 3) },
-  trolley: { n: 'Folding Trolley', d: 'Carry 7 kg more', rare: 1, f: (s) => (s.kg += 7) },
-  coat: { n: 'Big Winter Coat', d: 'Take 14% less damage', f: (s) => (s.armor = 1 - (1 - s.armor) * 0.86) },
-  banana: { n: 'Banana', d: 'Dashing drops a peel. They slip.', f: (s) => (s.peel += 1) },
-  purse: { n: 'Frequent Flyer Card', d: '+20% air miles', f: (s) => (s.miles += 0.2) },
-  clover: { n: 'Pressed Clover', d: 'Better loot', rare: 1, f: (s) => (s.luck += 0.35) },
-  meal: { n: 'Airport Meal', d: '+50 health, right now', max: 0, f: () => {} },
+  bogof: { n: 'Two-for-One Voucher', d: '+1 of everything you fire', rare: 2, max: 3, f: (s) => (s.proj += 1) },
+  teeth: { n: 'Plastic Fangs', d: 'Kills can heal you', max: 4, f: (s) => (s.leech += 0.05) },
+  battery: { n: 'Dodgy Battery', d: 'The dead can explode', max: 4, f: (s) => (s.boom += 0.1) },
+  chilli: { n: 'Ghost Chilli', d: 'Any hit can start a fire', max: 4, f: (s) => (s.burn += 0.1) },
+  bands: { n: 'Rubber Bands', d: '+1 bounce, +1 pierce', max: 3, f: (s) => { s.bounce++; s.pierce++; } },
+  trolley: { n: 'Folding Trolley', d: 'Carry 7 kg more', rare: 1, max: 4, f: (s) => (s.kg += 7) },
   insurance: { n: 'Travel Insurance', d: 'Come back from the dead, once', rare: 2, max: 2, f: (s) => (s.revive += 1) },
+  ...DASH_ITEMS,
 };
 
 // Power-ups: grab and go.
@@ -120,17 +138,18 @@ export const WAVES = [
 // Two ways to play the same game. Every list has one entry per flight.
 //   spawn: how fast bags arrive      cap: most on screen at once     tough: how much health they have    boss: boss health
 //   ev: seconds between disasters    cases: seconds between suitcases to smash       power: how often power-ups drop
-//   bite and speed: how hard bags hit and how fast they are
-//   luck: how fancy the things you find are
+//   bite, bossBite and speed: how hard bags hit, how that changes in a boss fight, and how fast they are
+//   find: chance that each choice at a level-up is something new instead of a small boost
+//   loot: chance that a suitcase holds an item instead of air miles      luck: how fancy the things you find are
 //   miles: air miles per level, lower is faster      picks: free level-ups at the start
 export const MODES = {
   regular: {
-    n: 'Regular shift', d: 'Starts quiet, builds up', spawn: [0.5, 0.56, 0.65, 0.72, 0.8, 0.85, 0.95, 1.05, 1], cap: [28, 42, 60, 80, 105, 120, 150, 190, 180], tough: [1, 1.7, 2.6, 5.5, 13, 14, 38, 85, 65], boss: [0.42, 0.5, 0.75],
-    ev: [0, 24, 0, 21, 19, 0, 16, 14, 0], events: { golden: 2, belts: 2, turbulence: 4, blackout: 4, stampede: 5, rain: 5, plane: 7 }, cases: 21, first: 1, luck: [-2, -1.6, -1, -0.6, -0.3, 0, 0, 0, 0], bite: 1, speed: 1, power: 0.5, elite: 3, miles: 1.2, picks: 0,
+    n: 'Regular shift', d: 'Starts quiet, builds up', spawn: [0.5, 0.56, 0.65, 0.72, 0.8, 0.85, 0.95, 1.05, 1], cap: [28, 42, 60, 80, 105, 120, 150, 190, 180], tough: [1, 1.6, 2.2, 4, 8, 8, 18, 34, 28], boss: [0.14, 0.12, 0.18],
+    ev: [0, 24, 0, 21, 19, 0, 16, 14, 0], events: { golden: 2, belts: 2, turbulence: 4, blackout: 4, stampede: 5, rain: 5, plane: 7 }, cases: 19, first: 1, find: [0.08, 0.09, 0.1, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11], loot: 0.18, luck: [-2, -1.6, -1, -0.6, -0.3, 0, 0, 0, 0], bite: 1, bossBite: 0.6, speed: 1, power: 0.5, elite: 3, miles: 1.7, picks: 0,
   },
   mayhem: {
-    n: 'Mayhem', d: 'Everything at once, right away', spawn: [2.3, 2, 1.6, 1.7, 1.5, 1.4, 1.3, 1.25, 1.3], cap: [110, 125, 140, 160, 180, 200, 220, 250, 250], tough: [2.3, 6.5, 7, 42, 120, 75, 560, 1700, 600], boss: [2.8, 3.1, 3],
-    ev: [8, 8, 0, 8, 8, 0, 7, 7, 0], events: { golden: 1, belts: 1, turbulence: 1, blackout: 1, rain: 1, plane: 1, stampede: 2 }, cases: 8, first: 4, luck: [0, 0, 0, 0, 0, 0, 0, 0, 0], bite: 2, speed: 1.14, power: 1.3, elite: 1, miles: 1.5, picks: 2,
+    n: 'Mayhem', d: 'Everything at once, right away', spawn: [2.3, 2, 1.6, 1.7, 1.5, 1.4, 1.3, 1.25, 1.3], cap: [110, 125, 140, 160, 180, 200, 220, 250, 250], tough: [2, 4.5, 5, 16, 36, 28, 110, 240, 140], boss: [0.55, 0.5, 0.6],
+    ev: [8, 8, 0, 8, 8, 0, 7, 7, 0], events: { golden: 1, belts: 1, turbulence: 1, blackout: 1, rain: 1, plane: 1, stampede: 2 }, cases: 9, first: 4, find: [0.16, 0.15, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14], loot: 0.18, luck: [0, 0, 0, 0, 0, 0, 0, 0, 0], bite: 1.8, bossBite: 0.7, speed: 1.14, power: 1.3, elite: 1, miles: 3, picks: 2,
   },
 };
 export const ZONES = ['Arrivals', 'Baggage Hall', 'Lost Property'];
