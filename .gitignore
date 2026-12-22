@@ -1,6 +1,7 @@
 # Installed packages and build output: remade by each game's build
 node_modules/
 dist/
+_site/
 
 # Blender backups and preview renders
 *.blend[0-9]*

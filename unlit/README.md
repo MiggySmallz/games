@@ -5,7 +5,9 @@ A quiet Foddian climbing game. A castaway in a barrel, a grapnel on a pole, and 
 - **The Light**: up and around a sea stack to a lighthouse that has gone dark.
 - **The Letters**: the morning after. An open coast, from a drowned village to a house on a hill. A river runs through it, and it carries you back.
 
-**Play:** with [Node.js](https://nodejs.org) installed, run these in this folder:
+**Play:** https://miggysmallz.github.io/games/unlit/
+
+**Build it yourself:** with [Node.js](https://nodejs.org) installed, run these in this folder:
 
     npm install
     npm run build

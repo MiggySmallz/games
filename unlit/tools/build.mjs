@@ -5,7 +5,7 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 export async function build() {
-  const r = await esbuild.build({ entryPoints: [root + 'src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', loader: { '.glb': 'binary' }, write: false, legalComments: 'none' });
+  const r = await esbuild.build({ entryPoints: [root + 'src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', loader: { '.glb': 'binary' }, write: false, legalComments: 'eof' });
   const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), html = fs.readFileSync(root + 'src/index.html', 'utf8').replace('/*BUNDLE*/', () => js);
   fs.mkdirSync(root + 'dist', { recursive: true }); fs.writeFileSync(root + 'dist/index.html', html); return html;
 }

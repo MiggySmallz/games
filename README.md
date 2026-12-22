@@ -1,6 +1,6 @@
 # Games
 
-Small games, one folder each.
+Small games, one folder each. Play them at **https://miggysmallz.github.io/games/**
 
 | Game | What it is | Made with |
 |---|---|---|
@@ -9,3 +9,5 @@ Small games, one folder each.
 ## Adding a game
 
 Give it its own folder with its own README, and add a row to the table above. Games share nothing, so each can use whatever engine or tools it likes.
+
+Every push to `main` rebuilds the play site. A game shows up there if its folder has a `package.json` with a `build` script that makes `dist/index.html`. Its `displayName` and `description` are the text on the front page.
