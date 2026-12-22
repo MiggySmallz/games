@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "unlit",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "unlit/tools/build.mjs",
+        "--serve"
+      ],
+      "port": 5178
+    }
+  ]
+}

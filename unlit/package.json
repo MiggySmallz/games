@@ -1,0 +1,20 @@
+{
+  "name": "unlit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A quiet Foddian climbing game about a castaway, a grapnel and a light that went out.",
+  "scripts": {
+    "dev": "node tools/build.mjs --serve",
+    "build": "node tools/build.mjs",
+    "level": "node tools/export-level.mjs",
+    "bot": "node tools/bot.mjs"
+  },
+  "dependencies": {
+    "planck": "^1.4.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

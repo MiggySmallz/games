@@ -1,0 +1,23 @@
+# Installed packages and build output: remade by each game's build
+node_modules/
+dist/
+
+# Blender backups and preview renders
+*.blend[0-9]*
+**/blender/renders/
+
+# Godot, Unity and Python caches
+.godot/
+[Ll]ibrary/
+[Tt]emp/
+__pycache__/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
