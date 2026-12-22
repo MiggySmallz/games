@@ -5,6 +5,7 @@ Small games, one folder each. Play them at **https://miggysmallz.github.io/games
 | Game | What it is | Made with |
 |---|---|---|
 | [Unlit](unlit/) | A quiet, cruel climbing game about a castaway in a barrel and a lighthouse that went dark. | Blender, three.js |
+| [Lost Luggage](lost-luggage/) | A fast, loud roguelike. The suitcases bite, and whatever was packed inside is your weapon. | WebGL, esbuild |
 
 ## Adding a game
 

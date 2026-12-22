@@ -1,0 +1,17 @@
+{
+  "name": "lost-luggage",
+  "displayName": "Lost Luggage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A fast, silly roguelike. You are an airport porter, the suitcases bite, and whatever was packed inside is your weapon.",
+  "scripts": {
+    "dev": "node tools/build.mjs --serve",
+    "build": "node tools/build.mjs",
+    "bot": "node tools/bot.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "^5.0.0",
+    "esbuild": "^0.28.2"
+  }
+}

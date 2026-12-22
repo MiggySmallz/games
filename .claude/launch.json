@@ -9,6 +9,15 @@
         "--serve"
       ],
       "port": 5178
+    },
+    {
+      "name": "lost-luggage",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "lost-luggage/tools/build.mjs",
+        "--serve"
+      ],
+      "port": 5179
     }
   ]
 }

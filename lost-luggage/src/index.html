@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<!-- Lost Luggage. The typeface is Barlow Condensed, copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lost Luggage</title>
+<style>
+:root{--ink:#1e1a30;--deep:#15121f;--sign:#ffcf3a;--paper:#fff8e6;--soft:#c9c6dc;--red:#ff5a4d;--green:#8fe36b;--blue:#5fc0ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:#fff;font:500 19px/1.35 "Barlow Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.playing canvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v7M16 22v7M3 16h7M22 16h7' stroke='%231e1a30' stroke-width='6'/%3E%3Cpath d='M16 3v7M16 22v7M3 16h7M22 16h7' stroke='%23fff' stroke-width='2.6'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%23ffcf3a'/%3E%3C/svg%3E") 16 16,crosshair}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3,p{margin:0;font-weight:500}
+[hidden]{display:none!important}
+
+.flap{display:inline-flex;flex-wrap:wrap;gap:.07em;line-height:1;font-weight:700}
+.flap i{font-style:normal;display:grid;place-items:center;width:.78em;height:1.26em;border-radius:.09em;background:linear-gradient(#2b2740 0 48%,#0f0d18 48% 52%,#241f38 52%);color:var(--paper)}
+.flap i.sp{background:none;width:.36em}
+
+.screen{position:fixed;inset:0;overflow:auto;display:none;padding:clamp(18px,4vh,52px) clamp(18px,4.5vw,76px)}
+.screen.on{display:block}
+#title.on{display:flex;flex-direction:column;justify-content:center;gap:clamp(16px,3vh,30px);background:linear-gradient(90deg,rgba(21,18,31,.95) 22%,rgba(21,18,31,.72) 52%,rgba(21,18,31,.1))}
+#title .flap{font-size:clamp(40px,7.4vw,104px);color:var(--sign)}
+#title .flap i{color:var(--sign)}
+#title .lead{font-size:clamp(20px,1.9vw,27px);max-width:27em;color:#efecfa}
+.board{width:min(100%,43em);border-top:3px solid var(--sign)}
+.board button{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:1em;width:100%;padding:.42em .5em;border-bottom:1px solid rgba(255,255,255,.2);font-size:clamp(23px,2.3vw,33px);font-weight:600}
+.board button span{font-size:.66em;font-weight:500;color:var(--soft)}
+.board button:hover,.board button:focus-visible{background:var(--sign);color:var(--ink)}
+.board button:hover span,.board button:focus-visible span{color:var(--ink)}
+.quiet{color:var(--soft)}
+
+.sheet{background:rgba(21,18,31,.84)}
+.sheet.on{display:flex}
+.sheet>div{width:100%;max-width:1180px;margin:auto}
+#pocket .row{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+#pocket .tag{grid-template-columns:92px 1fr;padding:26px 20px 20px;min-height:200px}
+#pocket .tag img{width:92px;height:92px}
+#pocket .tag b{font-size:29px}
+#pocket .tag p{font-size:23px}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px;margin-bottom:clamp(12px,2.4vh,24px)}
+.head h2{font-size:clamp(32px,3.6vw,50px);font-weight:700;line-height:1.05}
+.purse{font-size:30px;font-weight:700;color:var(--sign)}
+h3{font-size:23px;font-weight:600;margin:0 0 10px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:14px;margin-bottom:clamp(14px,2.6vh,26px)}
+
+.tag{position:relative;display:grid;grid-template-columns:62px 1fr;gap:2px 10px;align-content:start;background:var(--paper);color:var(--ink);border-radius:6px 6px 16px 16px;padding:18px 13px 12px;min-height:158px;border-top:11px solid var(--r,#c3ccd0);transition:transform .12s}
+button.tag:hover:not(:disabled),button.tag:focus-visible{transform:translateY(-5px) rotate(-.7deg)}
+.tag::before{content:"";position:absolute;top:-7px;left:50%;width:26px;height:9px;margin-left:-13px;border-radius:5px;background:var(--deep)}
+.tag img{width:62px;height:62px;grid-row:1/3}
+.tag b{font-size:21px;line-height:1.08;font-weight:700;align-self:end}
+.tag .k{font-size:17px;color:#5b5570}
+.tag p{grid-column:1/-1;font-size:18px;line-height:1.24;margin-top:5px}
+.tag .aff{color:#6c36a8;font-weight:600}
+.tag .mate{color:#b1261c;font-weight:600}
+.tag .cost{grid-column:1/-1;margin-top:8px;padding-top:7px;border-top:2px dashed #b9b29c;font-size:22px;font-weight:700;display:flex;justify-content:space-between}
+.tag:disabled{cursor:default}
+.tag.poor{opacity:.62}
+.tag.gone{opacity:.25}
+.tag.sel{outline:4px solid var(--sign);outline-offset:3px}
+.btn{display:inline-block;font-weight:700;font-size:22px;padding:.38em .95em;border-radius:7px;background:#3a3456;color:#fff}
+.btn:hover:not(:disabled){background:#524a78}
+.btn.go{background:var(--sign);color:var(--ink);font-size:27px}
+.btn.go:hover{background:#ffe07c}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:clamp(14px,2.6vh,26px)}
+.bag{display:flex;flex-wrap:wrap;gap:10px}
+.bag button{display:grid;grid-template-columns:44px auto;align-items:center;gap:0 9px;background:#2b2742;border-radius:8px;padding:6px 13px 6px 7px;border-left:6px solid var(--r);line-height:1.12}
+.bag button:hover{background:#7b2a35}
+.bag img{width:44px;height:44px;grid-row:1/3}
+.bag span{font-size:17px;color:var(--soft)}
+.soft{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:11px;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 26px;margin:0 0 24px}
+.stats div{border-top:2px solid rgba(255,255,255,.28);padding-top:7px;font-size:34px;font-weight:700;line-height:1.1}
+.stats span{display:block;font-size:19px;font-weight:500;color:var(--soft)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:20px 40px;margin-bottom:26px;font-size:21px}
+.how b{color:var(--sign);font-weight:700}
+.opts{display:grid;gap:17px;max-width:31em;margin-bottom:28px;font-size:22px}
+.opts label{display:grid;grid-template-columns:10.5em 1fr;align-items:center;gap:14px}
+input[type=range]{width:100%;accent-color:var(--sign);height:26px}
+input[type=checkbox]{width:25px;height:25px;accent-color:var(--sign);justify-self:start}
+
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 2px 0 var(--ink),0 0 7px rgba(21,18,31,.85)}
+.playing #hud{display:block}
+#hp{position:absolute;left:20px;top:16px;width:min(300px,34vw)}
+#hp .bar,#boss .bar{height:23px;border:3px solid var(--ink);border-radius:7px;background:#433152;overflow:hidden}
+#hp .bar i,#boss .bar i{display:block;height:100%;background:var(--green);transition:width .12s}
+#hp .bar i.low{background:var(--red)}
+#hp b{font-size:25px;font-weight:700}
+#hp .c{color:var(--sign);margin-left:16px}
+#top{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center}
+#clock{font-size:46px}
+#clock i{background:linear-gradient(#2b2740 0 48%,#0f0d18 48% 52%,#241f38 52%);text-shadow:none}
+#top p{font-size:20px;font-weight:600;margin-bottom:5px}
+#boss{width:min(560px,50vw)}
+#boss .bar i{background:#ff2f86}
+#boss b{font-size:29px;font-weight:700}
+#pows{display:flex;gap:8px;justify-content:center;margin-top:9px}
+#pows div{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) var(--f),rgba(21,18,31,.75) 0)}
+#pows img{width:36px;height:36px}
+#combo{position:absolute;right:22px;top:12px;text-align:right;font-weight:700;line-height:1;opacity:0;transition:opacity .25s}
+#combo.on{opacity:1}
+#combo b{display:block;font-size:62px;font-weight:700}
+#combo span{font-size:29px;color:var(--sign)}
+#combo i{display:block;height:5px;margin-top:7px;margin-left:auto;background:var(--sign);border-radius:3px}
+#feed{position:absolute;left:20px;top:96px;display:grid;gap:5px;justify-items:start}
+#feed div{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600;animation:in .16s}
+#feed img{width:34px;height:34px}
+@keyframes in{from{transform:translateX(-22px);opacity:0}}
+#news{position:absolute;left:0;right:0;top:150px;text-align:center;display:none}
+#news.on{display:block}
+#news .flap{justify-content:center;font-size:clamp(24px,3.1vw,46px);text-shadow:none}
+#news .flap i{color:var(--c,var(--sign))}
+#news p{font-size:clamp(20px,1.7vw,25px);font-weight:600;margin-top:7px}
+#want{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);display:none;text-align:center;font-size:22px;font-weight:600}
+#want.on{display:block}
+kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border-radius:5px;padding:0 .42em;text-shadow:none}
+#kit{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:96vw;text-align:center}
+#kit .items{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#kit .items div{position:relative;width:54px;height:54px;border-radius:9px;background:rgba(21,18,31,.76);border:3px solid var(--r);display:grid;place-items:center}
+#kit .items div.sel{outline:3px solid #fff;outline-offset:1px}
+#kit img{width:42px;height:42px}
+#kit .items b{position:absolute;right:3px;bottom:-3px;font-size:19px}
+#scale{position:relative;margin:7px auto 0;width:min(430px,82vw);height:25px;border:3px solid var(--ink);border-radius:7px;background:#433152;overflow:hidden;font-size:18px;line-height:19px;font-weight:700}
+#scale i{position:absolute;inset:0 auto 0 0;background:#4b7fc4}
+#scale.over i{background:var(--red)}
+#scale span{position:relative}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--deep);font-size:26px}
+.ready #load{display:none}
+#stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid rgba(255,255,255,.45);display:none;pointer-events:none}
+@media (max-width:760px),(max-height:520px){#feed{display:none}#combo b{font-size:40px}#combo span{font-size:20px}#clock{font-size:30px}#kit .items div{width:42px;height:42px}#kit img{width:32px;height:32px}#want{bottom:118px}.row{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}#title.on{background:rgba(21,18,31,.84)}}
+@media (prefers-reduced-motion:reduce){.tag,#feed div{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="hp"><div class="bar"><i></i></div><b class="h"></b><b class="c"></b></div>
+  <div id="top"><div id="timer"><p id="where"></p><div class="flap" id="clock"></div></div><div id="boss" hidden><b></b><div class="bar"><i></i></div></div><div id="pows"></div></div>
+  <div id="combo"><b></b><span></span><i></i></div>
+  <div id="feed"></div>
+  <div id="news" role="status"><div class="flap"></div><p></p></div>
+  <div id="want"></div>
+  <div id="kit"><div class="items"></div><div id="scale"><i></i><span></span></div></div>
+</div>
+<div id="stick"></div>
+
+<section class="screen" id="title">
+  <h1 class="flap" id="logo"></h1>
+  <p class="lead">You are the night porter. The suitcases have started to bite. Smash them open and fight back with whatever was packed inside.</p>
+  <div class="board"><button id="play">Start your shift<span id="best"></span></button><button data-go="how">How to play<span>Two minutes, tops</span></button><button data-go="opts">Settings<span>Sound, shaking, flashing</span></button></div>
+</section>
+
+<section class="screen sheet" id="pocket"><div>
+  <div class="head"><h2>What's in your pocket?</h2></div>
+  <div class="row" id="starts"></div>
+  <p class="quiet">Pick one to start your shift with. You'll find plenty more.</p>
+</div></section>
+
+<section class="screen sheet" id="shop"><div>
+  <div class="head"><h2>Duty free</h2><span class="purse" id="coins"></span><button class="btn go" id="board">Next flight</button></div>
+  <h3 id="gifth"></h3><div class="row" id="gifts"></div>
+  <h3>For sale</h3><div class="row" id="goods"></div>
+  <div class="btns"><button class="btn" id="meal"></button><button class="btn" id="reroll"></button></div>
+  <h3 id="bagh"></h3><div class="bag" id="bag"></div><div class="soft" id="soft"></div>
+</div></section>
+
+<section class="screen sheet" id="pause"><div>
+  <div class="head"><h2>Paused</h2></div>
+  <div class="btns"><button class="btn go" id="resume">Carry on</button><button class="btn" data-go="opts">Settings</button><button class="btn" id="quit">Give up this shift</button></div>
+  <h3 id="pkit"></h3><div class="row" id="pitems"></div>
+</div></section>
+
+<section class="screen sheet" id="over"><div>
+  <div class="head"><h2 id="overh"></h2></div>
+  <p id="overp" style="font-size:24px;margin-bottom:22px"></p>
+  <div class="stats" id="stats"></div>
+  <div id="found"></div>
+  <div class="btns"><button class="btn go" id="again">Start another shift</button><button class="btn" id="more" hidden>Keep going with this bag</button><button class="btn" id="menu">Main menu</button></div>
+</div></section>
+
+<section class="screen sheet" id="how"><div>
+  <div class="head"><h2>How to play</h2></div>
+  <div class="how">
+    <p><b>Move</b> with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and aim with the mouse. Everything you carry fires by itself.</p>
+    <p><b>Dash</b> with <kbd>Space</kbd> or right-click. Nothing can hurt you during a dash.</p>
+    <p><b>Smash suitcases</b> to find items. Things that fit in your bag are picked up when you walk over them.</p>
+    <p><b>Your limit is 23 kg.</b> Press <kbd>E</kbd> to take something that doesn't fit, but every extra kilo slows you down.</p>
+    <p><b>Throw an item</b> with <kbd>Q</kbd>. Choose it with the mouse wheel. The heavier it is, the bigger the bang, and it's gone for good.</p>
+    <p><b>Two of the same</b> make one stronger item that weighs no more. Some pairs of different items do something special together.</p>
+    <p><b>Pink things hurt.</b> Bullets, landing spots and lasers are always bright pink.</p>
+    <p><b>Survive nine flights.</b> There's a boss on every third one, and a shop after each.</p>
+  </div>
+  <button class="btn go" data-back>Got it</button>
+</div></section>
+
+<section class="screen sheet" id="opts"><div>
+  <div class="head"><h2>Settings</h2></div>
+  <div class="opts">
+    <label>Volume <input type="range" id="o-vol" min="0" max="1" step=".05"></label>
+    <label>Music <input type="range" id="o-mus" min="0" max="1" step=".05"></label>
+    <label>Sound effects <input type="range" id="o-sfx" min="0" max="1" step=".05"></label>
+    <label>Screen shake <input type="range" id="o-shake" min="0" max="1" step=".05"></label>
+    <label>Bright flashes <input type="checkbox" id="o-flash"></label>
+  </div>
+  <button class="btn go" data-back>Done</button>
+</div></section>
+<div id="load">Unpacking…</div>
+<script type="module">/*BUNDLE*/</script>
+</body>
+</html>
