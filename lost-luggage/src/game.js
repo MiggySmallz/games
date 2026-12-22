@@ -64,11 +64,12 @@ export class Game {
   // ------------------------------------------------------------ air miles and levels
   need() { const l = this.level; return Math.round((2.5 + l * 1.3 + l ** 2 * 0.03) * this.M.miles); }
   earn(n) { this.miles += n; while (this.miles >= this.need()) { this.miles -= this.need(); this.level++; this.pending++; this.on('level', { n: this.level, x: this.p.x, y: this.p.y }); } }
-  // Three things to choose from. Mostly small boosts; the longer you go without seeing something new, the likelier it gets.
+  // Three things to choose from: small boosts, and once in a while one new item. The longer you go without, the likelier it gets.
+  // Beating a boss always shows one new item, next to two big boosts. This is the only place items come from.
   offer() {
     const out = [], rich = this.rich > 0, key = (it) => (it.u ? it.w + it.u : it.y ? 'y' + it.y : it.w || it.i || 'meal'), add = (it) => { if (it && !out.some((o) => key(o) === key(it))) out.push(it); };
-    if (rich) for (let i = 0; i < 30 && out.length < 3; i++) add(this.roll({ min: 2 }));
-    else { const c = this.per(this.M.find) + (this.dry || 0) * 0.025; for (let i = 0; i < 3 && out.length < 2; i++) if (random() < c) add(this.roll({ luck: 0.3 })); this.dry = out.length ? 0 : (this.dry || 0) + 1; }
+    if (rich) add(this.roll({ min: 2 }));
+    else { if (random() < this.per(this.M.find) + (this.dry || 0) * 0.01) add(this.roll({ luck: 0.3 })); this.dry = out.length ? 0 : (this.dry || 0) + 1; }
     for (let i = 0; i < 60 && out.length < 3; i++) add(this.small({ luck: 0.3, min: rich ? 2 : 0 }));
     if (this.p.hp < this.s.hp * 0.4 && !rich && random() < 0.5) out[2] = { meal: 1, rar: 0 }; else if (out.length < 3) add({ meal: 1, rar: 0 });
     return out;
@@ -150,13 +151,12 @@ export class Game {
     if (s.leech && random() < s.leech) this.heal(1);
     if (e.k === 'vanity') for (let i = 0; i < 3; i++) { const a = random() * TAU, q = this.add('cube', e.x + cos(a) * 12, e.y + sin(a) * 12); q.kx = cos(a) * 320; q.ky = sin(a) * 320; }
     if (e.k === 'crate') this.haz.push({ k: 'fuse', x: e.x, y: e.y, r: 105, t: 0.45, T: 0.45, d: 18 });
-    if (e.k === 'case' || e.elite || e.k === 'golden') { const sure = e.k === 'golden' || (e.gold && random() < 0.5); if (sure || random() < this.M.loot) this.item(e, { min: e.k === 'golden' ? 2 : 0, luck: e.elite ? 0.8 : 0 }); else { const n = Math.ceil(this.need() * (e.elite ? 0.3 : 0.16)), v = Math.ceil(n / 10); for (let i = 0; i < n; i += v) this.dropAt('mile', e.x, e.y, { v }); } if (random() < (e.elite ? 0.6 : 0.22) * this.M.power) this.power(e.x, e.y); }
+    if (e.k === 'case' || e.elite || e.k === 'golden') { const n = Math.ceil(this.need() * (e.k === 'golden' ? 1 : e.gold ? 0.45 : e.elite ? 0.3 : 0.18)), v = Math.ceil(n / 10); for (let i = 0; i < n; i += v) this.dropAt('mile', e.x, e.y, { v }); if (random() < (e.elite ? 0.6 : 0.22) * this.M.power) this.power(e.x, e.y); }
     else if (!e.boss && random() < 0.011 * this.M.power) this.power(e.x, e.y); else if (!e.boss && random() < 0.007) this.dropAt('heal', e.x, e.y);
-    if (e.boss) { this.bossE = null; this.item(e, { min: 3 }); this.dropAt('heal', e.x, e.y); this.dropAt('heal', e.x, e.y); if (e.held) this.release(e); this.pending++; this.rich++; this.on('level', { n: this.level, boss: 1, x: p.x, y: p.y }); this.endRound(); }
+    if (e.boss) { this.bossE = null; this.dropAt('heal', e.x, e.y); this.dropAt('heal', e.x, e.y); if (e.held) this.release(e); this.pending++; this.rich++; this.on('level', { n: this.level, boss: 1, x: p.x, y: p.y }); this.endRound(); }
   }
-  item(e, o) { const it = this.roll(o); if (it) this.dropAt('item', e.x, e.y, { it }); }
   release(e) { e.held.held = false; this.on('returned', { w: e.held, x: e.x, y: e.y }); e.held = null; }
-  power(x, y) { let k = pick(Object.keys(POWERS)); if (k === 'sandwich' && this.p.hp > this.s.hp * 0.85) k = 'coffee'; if (k === 'alarm' && random() < 0.6) k = 'triple'; this.dropAt('power', x, y, { p: k }); }
+  power(x, y) { if (this.phase !== 'fight') return; let k = pick(Object.keys(POWERS)); if (k === 'sandwich' && this.p.hp > this.s.hp * 0.85) k = 'coffee'; if (k === 'alarm' && random() < 0.6) k = 'triple'; this.dropAt('power', x, y, { p: k }); }
   dropAt(k, x, y, o = {}) { const a = random() * TAU, v = rand(60, 260) * (k === 'mile' ? 1 : 0.8); this.drops.push({ k, x, y, vx: cos(a) * v, vy: sin(a) * v, t: 0, id: this.uid++, ...o }); }
   heal(n) { const p = this.p; if (p.hp >= this.s.hp || p.hp <= 0) return; p.hp = min(this.s.hp, p.hp + n); this.on('heal', { n, x: p.x, y: p.y }); }
   boom(x, y, r, d, o = {}) { if (!o.raw) r *= this.s.size ** 0.6; this.on('boom', { x, y, r, small: o.small, ice: o.ice, c: o.c }); this.near(x, y, r, (e, q) => { const n = q || 1; this.hit(e, d, { ...o, k: o.k ?? 260, kx: (e.x - x) / n, ky: (e.y - y) / n }); }); }
@@ -361,16 +361,15 @@ export class Game {
     for (const m of this.marks) if ((m.t -= dt) <= 0) { m.dead = true; this.add(m.k, m.x, m.y, m.elite); this.on('spawn', { x: m.x, y: m.y, k: m.k, elite: m.elite, big: m.big }); } this.marks = this.marks.filter((m) => !m.dead);
   }
   pickups(dt) {
-    const p = this.p, R = (this.phase === 'clear' || p.vac > 0 ? 4000 : 105) * this.s.mag; let want = null, wd = 58; p.vac = max(0, (p.vac || 0) - dt);
+    const p = this.p, R = (this.phase === 'clear' || p.vac > 0 ? 4000 : 105) * this.s.mag; p.vac = max(0, (p.vac || 0) - dt);
     for (const c of this.drops) {
-      c.t += dt; const dx = p.x - c.x, dy = p.y - c.y, q = hypot(dx, dy) || 1, item = c.k === 'item';
-      if (c.t > 0.35 && q < (item ? (this.fits(c.it) ? (R > 999 ? R : 80) : 0) : R)) { const f = min(1500, 500 + 60000 / (q + 20)); c.vx += ((dx / q) * f - c.vx) * min(1, dt * 9); c.vy += ((dy / q) * f - c.vy) * min(1, dt * 9); } else { c.vx *= 1 - min(1, dt * 5); c.vy *= 1 - min(1, dt * 5); this.carry(c, dt); }
+      c.t += dt; const dx = p.x - c.x, dy = p.y - c.y, q = hypot(dx, dy) || 1;
+      if (c.t > 0.35 && q < R) { const f = min(1500, 500 + 60000 / (q + 20)); c.vx += ((dx / q) * f - c.vx) * min(1, dt * 9); c.vy += ((dy / q) * f - c.vy) * min(1, dt * 9); } else { c.vx *= 1 - min(1, dt * 5); c.vy *= 1 - min(1, dt * 5); this.carry(c, dt); }
       c.x += c.vx * dt; c.y += c.vy * dt; this.wall(c, 12); if (c.t < 0.3) continue;
-      if (item) { if (q < 34 && this.fits(c.it)) { c.dead = true; this.take(c.it); } else if (q < wd) { wd = q; want = c; } }
-      else if (q < 26) { c.dead = true; if (c.k === 'mile') { this.earn(c.v); this.on('mile', { x: c.x, y: c.y, v: c.v }); } else if (c.k === 'heal') { this.heal(18); this.on('nom', { x: p.x, y: p.y }); } else this.usePower(c.p); }
+      if (q < 26) { c.dead = true; if (c.k === 'mile') { this.earn(c.v); this.on('mile', { x: c.x, y: c.y, v: c.v }); } else if (c.k === 'heal') { this.heal(18); this.on('nom', { x: p.x, y: p.y }); } else this.usePower(c.p); }
       else if (c.k === 'mile' && c.t > 40) c.dead = true;
     }
-    this.want = want; this.drops = this.drops.filter((c) => !c.dead);
+    this.drops = this.drops.filter((c) => !c.dead);
   }
   usePower(k) {
     const p = this.p, P = POWERS[k]; this.on('power', { k, ...P, x: p.x, y: p.y }); if (P.t) p.pow[k] = max(0, p.pow[k] || 0) + P.t;
@@ -398,7 +397,9 @@ export class Game {
     }
   }
   endRound() {
-    if (this.phase !== 'fight') return; this.phase = 'clear'; this.clearT = this.boss ? 3.2 : 1.9; this.time = 0; this.ev = null; this.bad.length = 0; this.rays.length = 0; this.haz.length = 0; this.marks.length = 0; this.p.pow = {}; this.on('clear', { boss: this.boss, r: this.r });
+    if (this.phase !== 'fight') return; this.phase = 'clear'; this.clearT = this.boss ? 3.2 : 1.9; this.time = 0; this.ev = null; this.bad.length = 0; this.rays.length = 0; this.haz.length = 0; this.marks.length = 0;
+    // power-ups end with the flight, and any still on the floor are gone
+    this.p.pow = {}; this.p.vac = 0; this.drops = this.drops.filter((c) => c.k !== 'power'); this.on('clear', { boss: this.boss, r: this.r });
     for (const e of [...this.enemies]) if (!e.dead && e.k !== 'case') { e.dead = true; this.on('die', { x: e.x, y: e.y, k: e.k, r: e.r, quiet: 1, vx: 0, vy: 0 }); }
     if (this.r === 9) this.won = true;
   }

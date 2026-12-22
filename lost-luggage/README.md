@@ -1,15 +1,15 @@
 # Lost Luggage
 
-A fast top-down roguelike. You are the night porter at an airport where the suitcases have started to bite. Smash them open and fight back with whatever was packed inside.
+A fast top-down roguelike. You are the night porter at an airport where the suitcases have started to bite. Fight back with whatever was packed inside.
 
 **[Play it](https://miggysmallz.github.io/games/lost-luggage/)**
 
 - Two ways to play. **Regular shift** starts quiet and builds up. **Mayhem** is everything at once, right away.
-- Level up often by collecting air miles. Most upgrades are small boosts to you or to one of your weapons, with a new item now and then.
+- Level up often by collecting air miles. Most upgrades are small boosts to you or to one of your weapons, and a new item is a rare treat. Items only come from levelling up and beating bosses.
 - Items are yours for good. You can't lose or drop them, so choose what goes in your 23 kg bag.
 - Dash tricks: leave a banana peel, a trail of fire or a cardboard cutout of yourself, and stack the ones you like.
 - 20 weapons, from a hair dryer to a suspicious package. They all fire by themselves.
-- 11 pairs of weapons that do something special together, plus souvenirs and 9 power-ups.
+- 11 pairs of weapons that do something special together, plus souvenirs, and 9 power-ups that last until the flight ends at most.
 - Nine flights, three bosses, and an airport that keeps going wrong: power cuts, turbulence, a plane through the middle of the hall.
 - You lose everything when you die, but each run unlocks a new item to find.
 

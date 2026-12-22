@@ -64,7 +64,7 @@ export const COMBOS = {
 // v is one step, cap is the most it can add up to. The rarity of the offer multiplies the step (STEP).
 export const STEP = [1, 1.5, 2, 3];
 export const YOU = {
-  hp: { n: 'Health', v: 8, cap: 160, icon: 's_hp', t: (v) => `+${v} health` },
+  hp: { n: 'Health', v: 10, cap: 160, icon: 's_hp', t: (v) => `+${v} health` },
   speed: { n: 'Move speed', v: 0.03, cap: 0.45, icon: 's_speed', t: (v) => `+${pct(v)} move speed` },
   dmg: { n: 'Muscle', v: 0.05, cap: 2, icon: 's_dmg', t: (v) => `+${pct(v)} damage with everything` },
   rate: { n: 'Caffeine', v: 0.04, cap: 1.2, icon: 's_rate', t: (v) => `+${pct(v)} attack speed with everything` },
@@ -79,8 +79,8 @@ export const YOU = {
   kg: { n: 'Strong back', v: 1, cap: 30, icon: 's_kg', t: (v) => `Carry ${v} kg more` },
 };
 export const TUNE = {
-  dmg: { n: 'damage', v: 0.12, cap: 3, icon: 's_dmg', t: (v) => `+${pct(v)} damage` },
-  rate: { n: 'speed', v: 0.08, cap: 1.2, icon: 's_rate', t: (v) => `Works ${pct(v)} faster` },
+  dmg: { n: 'damage', v: 0.15, cap: 3, icon: 's_dmg', t: (v) => `+${pct(v)} damage` },
+  rate: { n: 'speed', v: 0.1, cap: 1.2, icon: 's_rate', t: (v) => `Works ${pct(v)} faster` },
   size: { n: 'size', v: 0.08, cap: 1, icon: 's_size', t: (v) => `+${pct(v)} size` },
   crit: { n: 'critical hits', v: 0.05, cap: 0.6, icon: 's_crit', t: (v) => `+${pct(v)} critical hits` },
   n: { n: 'extra', whole: 1, rare: 2, v: 1, cap: 4, icon: 's_n', t: (v) => `+${v} of everything it fires` },
@@ -111,7 +111,7 @@ export const POWERS = {
   stop: { n: 'Flight Delayed', t: 4.5, c: '#b7a4ff', d: 'Time stops for everyone else' },
   gold: { n: 'First Class Upgrade', t: 10, c: '#ffd34d', d: 'Three times the air miles' },
   alarm: { n: 'Fire Alarm', t: 0, c: '#ff5a4d', d: 'Evacuate everybody' },
-  hoover: { n: 'Lost and Found', t: 0, c: '#6ff0d8', d: 'All loot flies to you' },
+  hoover: { n: 'Lost and Found', t: 0, c: '#6ff0d8', d: 'All air miles fly to you' },
   sandwich: { n: 'Airport Sandwich', t: 0, c: '#ffe9b0', d: '+35 health. Cost you nothing' },
 };
 
@@ -139,17 +139,16 @@ export const WAVES = [
 //   spawn: how fast bags arrive      cap: most on screen at once     tough: how much health they have    boss: boss health
 //   ev: seconds between disasters    cases: seconds between suitcases to smash       power: how often power-ups drop
 //   bite, bossBite and speed: how hard bags hit, how that changes in a boss fight, and how fast they are
-//   find: chance that each choice at a level-up is something new instead of a small boost
-//   loot: chance that a suitcase holds an item instead of air miles      luck: how fancy the things you find are
+//   find: chance that a level-up has one new item among the small boosts       luck: how fancy the things you are offered are
 //   miles: air miles per level, lower is faster      picks: free level-ups at the start
 export const MODES = {
   regular: {
-    n: 'Regular shift', d: 'Starts quiet, builds up', spawn: [0.5, 0.56, 0.65, 0.72, 0.8, 0.85, 0.95, 1.05, 1], cap: [28, 42, 60, 80, 105, 120, 150, 190, 180], tough: [1, 1.6, 2.2, 4, 8, 8, 18, 34, 28], boss: [0.14, 0.12, 0.18],
-    ev: [0, 24, 0, 21, 19, 0, 16, 14, 0], events: { golden: 2, belts: 2, turbulence: 4, blackout: 4, stampede: 5, rain: 5, plane: 7 }, cases: 19, first: 1, find: [0.08, 0.09, 0.1, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11], loot: 0.18, luck: [-2, -1.6, -1, -0.6, -0.3, 0, 0, 0, 0], bite: 1, bossBite: 0.6, speed: 1, power: 0.5, elite: 3, miles: 1.7, picks: 0,
+    n: 'Regular shift', d: 'Starts quiet, builds up', spawn: [0.5, 0.56, 0.65, 0.72, 0.8, 0.85, 0.95, 1.05, 1], cap: [28, 42, 60, 80, 105, 120, 150, 190, 180], tough: [1, 1.5, 1.8, 2.3, 3.8, 3.8, 7.5, 14, 12], boss: [0.09, 0.07, 0.12],
+    ev: [0, 24, 0, 21, 19, 0, 16, 14, 0], events: { golden: 2, belts: 2, turbulence: 4, blackout: 4, stampede: 5, rain: 5, plane: 7 }, cases: 19, first: 1, find: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05], luck: [-2, -1.6, -1, -0.6, -0.3, 0, 0, 0, 0], bite: 0.85, bossBite: 0.5, speed: 1, power: 0.5, elite: 3, miles: 1.4, picks: 0,
   },
   mayhem: {
-    n: 'Mayhem', d: 'Everything at once, right away', spawn: [2.3, 2, 1.6, 1.7, 1.5, 1.4, 1.3, 1.25, 1.3], cap: [110, 125, 140, 160, 180, 200, 220, 250, 250], tough: [2, 4.5, 5, 16, 36, 28, 110, 240, 140], boss: [0.55, 0.5, 0.6],
-    ev: [8, 8, 0, 8, 8, 0, 7, 7, 0], events: { golden: 1, belts: 1, turbulence: 1, blackout: 1, rain: 1, plane: 1, stampede: 2 }, cases: 9, first: 4, find: [0.16, 0.15, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14], loot: 0.18, luck: [0, 0, 0, 0, 0, 0, 0, 0, 0], bite: 1.8, bossBite: 0.7, speed: 1.14, power: 1.3, elite: 1, miles: 3, picks: 2,
+    n: 'Mayhem', d: 'Everything at once, right away', spawn: [2.3, 2, 1.6, 1.7, 1.5, 1.4, 1.3, 1.25, 1.3], cap: [110, 125, 140, 160, 180, 200, 220, 250, 250], tough: [1.2, 2.1, 2.4, 6, 11, 10, 34, 70, 45], boss: [0.25, 0.16, 0.25],
+    ev: [8, 8, 0, 8, 8, 0, 7, 7, 0], events: { golden: 1, belts: 1, turbulence: 1, blackout: 1, rain: 1, plane: 1, stampede: 2 }, cases: 9, first: 4, find: [0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08], luck: [0, 0, 0, 0, 0, 0, 0, 0, 0], bite: 1.2, bossBite: 0.55, speed: 1.14, power: 1.3, elite: 1, miles: 2.4, picks: 2,
   },
 };
 export const ZONES = ['Arrivals', 'Baggage Hall', 'Lost Property'];

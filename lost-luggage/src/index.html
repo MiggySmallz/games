@@ -136,8 +136,6 @@ input[type=checkbox]{width:25px;height:25px;accent-color:var(--sign);justify-sel
 #news .flap{justify-content:center;font-size:clamp(24px,3.1vw,46px);text-shadow:none}
 #news .flap i{color:var(--c,var(--sign))}
 #news p{font-size:clamp(20px,1.7vw,25px);font-weight:600;margin-top:7px}
-#want{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);display:none;text-align:center;font-size:22px;font-weight:600}
-#want.on{display:block}
 kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border-radius:5px;padding:0 .42em;text-shadow:none}
 #kit{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:96vw;text-align:center}
 #kit .items{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
@@ -152,7 +150,7 @@ kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--deep);font-size:26px}
 .ready #load{display:none}
 #stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid rgba(255,255,255,.45);display:none;pointer-events:none}
-@media (max-width:760px),(max-height:520px){#feed{display:none}#combo b{font-size:40px}#combo span{font-size:20px}#clock{font-size:30px}#kit .items div{width:42px;height:42px}#kit img{width:32px;height:32px}#want{bottom:118px}.row{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}#title.on{background:rgba(21,18,31,.84)}#hp b,#dash{font-size:18px}#hp .bar{height:17px}#lvh{font-size:32px}#lvp{font-size:20px;margin:6px 0 10px}.row.big{gap:12px;margin-bottom:10px}.big .tag{grid-template-columns:54px 1fr;padding:15px 12px 11px;min-height:0}.big .tag .art,.big .tag .art img:first-child{width:54px;height:54px}.big .tag .badge{width:30px;height:30px}.big .tag b,.big .tag.small b{font-size:22px}.big .tag .k{font-size:17px}.big .tag p{font-size:17px}}
+@media (max-width:760px),(max-height:520px){#feed{display:none}#combo b{font-size:40px}#combo span{font-size:20px}#clock{font-size:30px}#kit .items div{width:42px;height:42px}#kit img{width:32px;height:32px}.row{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}#title.on{background:rgba(21,18,31,.84)}#hp b,#dash{font-size:18px}#hp .bar{height:17px}#lvh{font-size:32px}#lvp{font-size:20px;margin:6px 0 10px}.row.big{gap:12px;margin-bottom:10px}.big .tag{grid-template-columns:54px 1fr;padding:15px 12px 11px;min-height:0}.big .tag .art,.big .tag .art img:first-child{width:54px;height:54px}.big .tag .badge{width:30px;height:30px}.big .tag b,.big .tag.small b{font-size:22px}.big .tag .k{font-size:17px}.big .tag p{font-size:17px}}
 @media (max-width:760px){.row.big{grid-template-columns:1fr}#title .flap{font-size:min(8.2vw,54px)}}
 @media (max-width:520px){#hp{width:92px;left:14px}#hp b{font-size:20px}}
 @media (max-height:520px) and (min-width:600px){.row.big{grid-template-columns:repeat(3,minmax(0,1fr))}#level,#pocket{padding:10px 18px}}
@@ -167,7 +165,6 @@ kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border
   <div id="combo"><b></b><span></span><i></i></div>
   <div id="feed"></div>
   <div id="news" role="status"><div class="flap"></div><p></p></div>
-  <div id="want"></div>
   <div id="kit"><div class="items"></div><div id="scale"><i></i><span></span></div></div>
 </div>
 <div id="stick"></div>
@@ -213,11 +210,12 @@ kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border
     <p><b>Dash</b> with <kbd>Space</kbd> or right-click. Nothing can hurt you during a dash.</p>
     <p><b>Collect air miles.</b> Bags drop them. Fill the blue bar to level up, then pick one of three cards by clicking or pressing <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</p>
     <p><b>Most cards are small boosts,</b> for you or for one weapon you carry. They come often and they add up.</p>
-    <p><b>New items are rarer.</b> They turn up on cards, inside some suitcases, and after a boss.</p>
+    <p><b>New items are rare.</b> Now and then one turns up on a card, and beating a boss always offers one.</p>
     <p><b>Your items are yours for good.</b> You can't lose, drop or swap them, so choose what goes in the bag.</p>
     <p><b>Learn dash tricks.</b> Leave a banana peel, a trail of fire or a fake you behind, and stack the ones you like.</p>
     <p><b>Your limit is 23 kg.</b> Only weapons weigh anything. Strong Back and trolleys let you carry more.</p>
     <p><b>Some pairs belong together.</b> Carry both and something new happens. The card tells you when it would.</p>
+    <p><b>Grab the glowing power-ups.</b> They wear off after a few seconds, and always when the flight ends.</p>
     <p><b>Pink things hurt.</b> So do aeroplanes, a lot. If the floor turns yellow, move.</p>
     <p><b>Survive nine flights.</b> There's a boss on every third one. Regular shift starts quiet and builds up. Mayhem doesn't wait.</p>
   </div>

@@ -64,7 +64,7 @@ function listen(k, d) {
     case 'combo': say(d.n, d.d, '#8fe36b', 2.8); break; case 'power': say(d.n, d.d, d.c, 1.6, true); break; case 'event': say(d.n, d.d, '', 2.6); break;
     case 'tier': say(d.n, d.i > 1 ? 'Power-up dropped' : '', '#ff7bc0', 1.2); break; case 'confiscate': say('Impounded', `Customs has your ${WEAPONS[d.w.w].n}. Hurt them to get it back`, '#5fc0ff', 2.8, true); break; case 'returned': say('Returned to owner', WEAPONS[(d.w || d.it).w].n, '#8fe36b', 1.8); break;
     case 'strike': if (g.t - (g.struck || -99) > 12) { g.struck = g.t; say('Strike', '', '#fff', 0.9); } break; case 'revive': say('Claim approved', 'Your travel insurance paid out', '#8fe36b', 2.4, true); break; case 'escaped': say('It got away', '', '#c9c6dc', 1.4); break; case 'nope': feed(icons.i_package, d.why); break;
-    case 'clear': say(d.boss ? 'Collected' : 'Flight closed', d.boss ? 'Grab everything it dropped' : 'All luggage cleared', '#8fe36b', d.boss ? 3 : 1.6, true); break;
+    case 'clear': say(d.boss ? 'Collected' : 'Flight closed', d.boss ? 'Pick your reward' : 'All luggage cleared', '#8fe36b', d.boss ? 3 : 1.6, true); break;
     case 'spawn': if (d.big) say(ENEMIES[d.k].n, ENEMIES[d.k].boss, '#ff2f86', 2.6, true); break;
     case 'landed': break; case 'level': if (d.boss) say('First class upgrade', '', '#4fe0ff', 0.7, true); ready = d.boss ? 0 : 0.18; break; case 'dead': deadT = 2.1; break;
   }
@@ -89,7 +89,7 @@ function pocket() { audio.start(); const l = [...STARTERS].sort(() => Math.rando
 function begin(start) { audio.start(); audio.s('synergy'); demo = false; view.quiet = false; $('feed').replaceChildren(); newsQ.length = 0; news = 0; kitKey = ''; deadT = 0; let first = true; g = null; g = new Game({ on: (k, d) => { if (k === 'round' && first) return; listen(k, d); }, unlocked: save.open, start, mode: shift }); first = false; view.reset(g); go('play'); intro(); }
 function intro() { say(`Flight ${flight(g.r)}`, `${ZONES[g.zone]}. ${g.boss ? 'Something big is on the belt' : `Survive for ${Math.round(g.time)} seconds`}`, '', 2.4, true); audio.s('chime'); }
 // levelling up: the fight stops and you take one of three
-function levelUp() { offers = g.offer(); const rich = g.rich > 0; flap($('lvh'), rich ? 'First class' : g.t < 1 ? 'Hand luggage' : `Level ${g.level - g.pending + 1 + g.rich}`, 6); $('lvp').textContent = rich ? 'You beat the boss. Take something good' : g.t < 1 ? `Mayhem starts you off with ${g.pending} extra${g.pending > 1 ? 's' : ''}` : g.pending > 1 ? `Pick one. ${g.pending - 1} more after this` : 'Pick one'; $('offer').replaceChildren(...offers.map((it, i) => tag(it, { key: i + 1, act: () => choose(i) }))); $('lvk').textContent = `Your bag: ${kg(g.kg)} of ${kg(g.s.kg)}`; lock = performance.now() + 250; go('level'); }
+function levelUp() { offers = g.offer(); const rich = g.rich > 0; flap($('lvh'), rich ? 'First class' : g.t < 1 ? 'Hand luggage' : `Level ${g.level - g.pending + 1 + g.rich}`, 6); $('lvp').textContent = rich ? 'You beat the boss. Take something big' : g.t < 1 ? `Mayhem starts you off with ${g.pending} extra${g.pending > 1 ? 's' : ''}` : g.pending > 1 ? `Pick one. ${g.pending - 1} more after this` : 'Pick one'; $('offer').replaceChildren(...offers.map((it, i) => tag(it, { key: i + 1, act: () => choose(i) }))); $('lvk').textContent = `Your bag: ${kg(g.kg)} of ${kg(g.s.kg)}`; lock = performance.now() + 250; go('level'); }
 let lock = 0;
 function choose(i) { if (mode !== 'level' || !offers[i] || performance.now() < lock) return; g.choose(offers[i]); audio.s('buy'); if (g.pending) levelUp(); else { ready = 0; go('play'); } }
 function nextFlight() { newsQ.length = 0; g.next(); go('play'); intro(); }
@@ -123,7 +123,6 @@ function hud() {
   const act = Object.keys(p.pow).filter((k) => p.pow[k] > 0), pk = act.join(); if ($('pows').dataset.k !== pk) { $('pows').dataset.k = pk; $('pows').replaceChildren(...act.map((k) => { const d = el('div'), i = el('img'); i.src = icons['p_' + k]; i.alt = POWERS[k].n; d.append(i); d.style.setProperty('--c', POWERS[k].c); return d; })); } act.forEach((k, i) => $('pows').children[i].style.setProperty('--f', Math.min(100, (p.pow[k] / POWERS[k].t) * 100) + '%'));
   const key = p.weapons.map((w) => w.id + '.' + w.lv + '.' + w.rar + (w.held ? 'h' : '')).join(); if (key !== kitKey) { kitKey = key; H.it.replaceChildren(...p.weapons.map((w) => { const d = el('div', w.held ? 'held' : ''), im = el('img'); im.src = icon(w); im.alt = def(w).n + (w.held ? ', impounded' : ''); d.style.setProperty('--r', RARITY[w.rar].c); d.append(im); if (w.lv > 1) d.append(el('b', '', String(w.lv))); return d; })); }
   set(H.sc, 'width', Math.min(100, (g.kg / g.s.kg) * 100).toFixed(1) + '%'); set(H.st, 'text', `${kg(g.kg)} of ${kg(g.s.kg)}`);
-  const w = g.want, e = $('want'), id = w ? w.id + ':' + g.kg + ':' + g.s.kg : ''; if (e.dataset.k !== id) { e.dataset.k = id; e.classList.toggle('on', !!w); if (w) e.textContent = `${nameOf(w.it)} is too heavy. You need to carry ${kg(Math.max(0.1, g.kg + g.kgOf(w.it) - g.s.kg))} more`; }
 }
 
 // ---------------------------------------------------------------- the loop
