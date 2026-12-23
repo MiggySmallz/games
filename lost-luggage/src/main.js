@@ -1,5 +1,5 @@
 import { Game, TAU } from './game.js';
-import { WEAPONS, PASSIVES, YOU, TUNE, AFFIX, COMBOS, POWERS, ENEMIES, RARITY, ZONES, MODES, STARTERS, FIRST_UNLOCKED, COMBO_TIERS, FLIGHTS } from './data.js';
+import { WEAPONS, PASSIVES, YOU, TUNE, tuneOf, AFFIX, COMBOS, POWERS, ENEMIES, RARITY, ZONES, MODES, STARTERS, FIRST_UNLOCKED, COMBO_TIERS, FLIGHTS } from './data.js';
 import { makeAtlas, iconURL } from './art.js';
 import { Renderer } from './gl.js';
 import { View } from './view.js';
@@ -19,11 +19,11 @@ const store = () => { if (window.LUGGAGE?.test) return; try { localStorage.setIt
 let g, view, rend, shift = 'regular', offers = [], ready = 0, cutting = 0, mode = 'boot', demo = true, icons = {}, back = 'title', last = 0; const audio = new Audio(opts);
 const clock = (s) => `${(s / 60) | 0}:${String(Math.floor(s) % 60).padStart(2, '0')}`, kg = (n) => `${Math.round(n * 10) / 10} kg`, flight = (r) => `LL${String(r).padStart(2, '0')}`;
 // Things you can be handed: { w } a weapon, { u, w } a boost to one, { y } a boost to you, { i } a souvenir or dash trick, { meal }.
-const MEAL = { n: 'Airport Meal', d: '+50 health, right now' }, def = (it) => (it.meal ? MEAL : it.y ? YOU[it.y] : it.w ? WEAPONS[it.w] : PASSIVES[it.i]);
+const MEAL = { n: 'Airport Meal', d: '+25 health, right now' }, def = (it) => (it.meal ? MEAL : it.y ? YOU[it.y] : it.w ? WEAPONS[it.w] : PASSIVES[it.i]);
 const nameOf = (it) => [...(it.aff || []).map((a) => AFFIX[a].n), def(it).n].join(' '), pic = (k) => icons[k] || icons.i_package || '', icon = (it) => pic(it.y ? YOU[it.y].icon : it.meal ? 'i_meal' : 'i_' + (it.w || it.i));
-const tidy = (v) => Math.round(v * 1000) / 1000, effect = (it) => (it.u ? TUNE[it.u] : YOU[it.y]).t(tidy(it.v)), low = (s) => s[0].toLowerCase() + s.slice(1);
+const tidy = (v) => Math.round(v * 1000) / 1000, effect = (it) => (it.u ? tuneOf(it.w, it.u) : YOU[it.y]).t(tidy(it.v)), low = (s) => s[0].toLowerCase() + s.slice(1);
 // what you have of a boost already, and what you would have after taking it
-function change(it) { const own = it.u ? g.has(it.w)?.up?.[it.u] || 0 : g.p.you?.[it.y] || 0, D = it.u ? TUNE[it.u] : YOU[it.y], sum = Math.min(D.cap, own + it.v); if (it.y === 'hp') return `${tidy(g.s.hp)} to ${tidy(g.s.hp + sum - own)}`; if (it.y === 'kg') return `${kg(g.s.kg)} to ${kg(g.s.kg + sum - own)}`; if (!own) return ''; const f = (v) => (D.whole || it.y === 'regen' ? '+' + Math.round(v * 100) / 100 : `+${Math.round(v * 1000) / 10}%`); return `${f(own)} to ${f(sum)}`; }
+function change(it) { const own = it.u ? g.has(it.w)?.up?.[it.u] || 0 : g.p.you?.[it.y] || 0, D = it.u ? tuneOf(it.w, it.u) : YOU[it.y], sum = Math.min(D.cap, own + it.v); if (it.y === 'hp') return `${tidy(g.s.hp)} to ${tidy(g.s.hp + sum - own)}`; if (it.y === 'kg') return `${kg(g.s.kg)} to ${kg(g.s.kg + sum - own)}`; if (!own) return ''; const f = (v) => (D.whole || it.y === 'regen' ? '+' + Math.round(v * 100) / 100 : `+${Math.round(v * 1000) / 10}%`); return `${f(own)} to ${f(sum)}`; }
 
 // ---------------------------------------------------------------- split-flap lettering
 const flaps = new Map(), AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -83,7 +83,7 @@ function tag(it, o = {}) {
     const had = it.i ? g?.p.passives[it.i] || 0 : 0; if (o.key && !it.meal) txt.append(el('span', D.dash ? 'lab dash' : 'lab', (had ? 'Another ' : 'New ') + (D.dash ? 'dash trick' : 'item')));
     txt.append(el('b', '', nameOf(it))); const k = it.w ? kg(g?.kgOf ? g.kgOf(it) : D.kg) + (o.mine ? `, level ${it.lv}` : '') : o.count ? `You have ${o.count}` : had ? `You have ${had}` : ''; if (k) txt.append(el('span', 'k', k)); b.append(el('p', '', D.d));
     if (it.aff?.length) b.append(el('p', 'aff', it.aff.map((a) => AFFIX[a].d).join('. '))); if (it.held) b.append(el('p', 'mate', 'Impounded. Hurt Customs to get it back'));
-    if (o.mine && it.w) { const l = Object.entries(it.up || {}).filter(([, v]) => v).map(([k, v]) => TUNE[k].t(tidy(v))); if (l.length) b.append(el('p', 'ups', l.join('. '))); }
+    if (o.mine && it.w) { const l = Object.entries(it.up || {}).filter(([, v]) => v).map(([k, v]) => tuneOf(it.w, k).t(tidy(v))); if (l.length) b.append(el('p', 'ups', l.join('. '))); }
     if (!o.mine && !o.start && it.w) { const c = Object.values(COMBOS).find((c) => c.w.includes(it.w) && c.w.some((k) => k !== it.w && g.has(k))); if (c) b.append(el('p', 'mate', `With your ${WEAPONS[c.w.find((k) => k !== it.w)].n}: ${low(c.d)}`)); }
   }
   if (o.key) b.append(el('kbd', '', String(o.key))); if (o.act) b.onclick = o.act; return b;

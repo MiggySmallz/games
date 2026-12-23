@@ -24,7 +24,7 @@ export const WEAPONS = {
   dryer: { n: 'Hair Dryer', kg: 2, cd: 0.055, dmg: 2.1, d: 'A short, very hot flamethrower.' },
   marbles: { n: 'Bag of Marbles', kg: 2.5, cd: 0.55, dmg: 8, d: 'They ricochet off everything.' },
   needles: { n: 'Sewing Kit', kg: 1, cd: 0.085, dmg: 2.7, d: 'A fast stream of needles.' },
-  ducks: { n: 'Rubber Ducks', kg: 1.5, cd: 0.8, dmg: 24, d: 'They waddle at the enemy, then explode.' },
+  ducks: { n: 'Rubber Ducks', kg: 1.5, cd: 0.8, dmg: 24, d: 'They waddle where you aim, then explode.' },
   bowling: { n: 'Bowling Ball', kg: 7, cd: 1.5, dmg: 42, d: 'Rolls straight through a crowd.' },
   globe: { n: 'Snow Globe', kg: 3, cd: 3, dmg: 20, d: 'A blizzard freezes everything near you.' },
   golf: { n: 'Golf Clubs', kg: 9, cd: 1.05, dmg: 40, d: 'A huge swing. Sends bags and bullets flying.' },
@@ -37,7 +37,7 @@ export const WEAPONS = {
   disco: { n: 'Disco Ball', kg: 5, cd: 0, dmg: 4.2, d: 'Spinning laser beams.' },
   fireworks: { n: 'Illegal Fireworks', kg: 3.5, cd: 1.35, dmg: 24, d: 'Rockets that find someone to land on.' },
   mic: { n: 'Karaoke Mic', kg: 2, cd: 0.75, dmg: 14, d: 'Sound waves that shove everything back.' },
-  clock: { n: 'Alarm Clock', kg: 1.5, cd: 5.5, dmg: 30, d: 'Rings so loudly that everything stops.' },
+  clock: { n: 'Alarm Clock', kg: 1.5, cd: 5.5, dmg: 0, d: 'Freezes everything near you for a second. Does no damage.' },
   cat: { n: 'Cat Carrier', kg: 6, cd: 0, dmg: 20, d: 'The cat is out. The cat is angry.' },
   vacuum: { n: 'Travel Vacuum', kg: 4.5, cd: 4, dmg: 26, d: 'Throws a small black hole.' },
   package: { n: 'Suspicious Package', kg: 5, cd: 1.6, dmg: 0, d: 'Nobody knows what it will do next.' },
@@ -55,7 +55,7 @@ export const COMBOS = {
   karaoke: { w: ['disco', 'mic'], n: 'Karaoke Night', d: 'Twice the lasers, sound in all directions' },
   catnip: { w: ['cat', 'perfume'], n: 'Catnip', d: 'Two extra cats, all of them faster' },
   acupuncture: { w: ['umbrella', 'needles'], n: 'Acupuncture', d: 'Umbrellas spit needles as they spin' },
-  breakfast: { w: ['clock', 'toaster'], n: 'Breakfast Time', d: 'Double toast, and the alarm fires more' },
+  breakfast: { w: ['clock', 'toaster'], n: 'Breakfast Time', d: 'Double toast, and the alarm rings a bit more' },
   livewire: { w: ['boomerang', 'adapter'], n: 'Live Wire', d: 'Boomerangs throw sparks as they fly' },
   donotopen: { w: ['vacuum', 'package'], n: 'Do Not Open', d: 'Black holes end with three surprises' },
 };
@@ -64,31 +64,38 @@ export const COMBOS = {
 // v is one step, cap is the most it can add up to. The rarity of the offer multiplies the step (STEP).
 export const STEP = [1, 1.5, 2, 3];
 export const YOU = {
-  hp: { n: 'Health', v: 10, cap: 160, icon: 's_hp', t: (v) => `+${v} health` },
-  speed: { n: 'Move speed', v: 0.03, cap: 0.45, icon: 's_speed', t: (v) => `+${pct(v)} move speed` },
-  dmg: { n: 'Muscle', v: 0.05, cap: 2, icon: 's_dmg', t: (v) => `+${pct(v)} damage with everything` },
-  rate: { n: 'Caffeine', v: 0.04, cap: 1.2, icon: 's_rate', t: (v) => `+${pct(v)} attack speed with everything` },
-  size: { n: 'Reach', v: 0.04, cap: 0.8, icon: 's_size', t: (v) => `+${pct(v)} size of everything` },
-  crit: { n: 'Luck of the draw', v: 0.025, cap: 0.5, icon: 's_crit', t: (v) => `+${pct(v)} chance of a critical hit` },
-  critD: { n: 'Cheap shot', v: 0.12, cap: 1.5, icon: 's_critD', t: (v) => `Critical hits do ${pct(v)} more` },
-  armor: { n: 'Thick coat', v: 0.03, cap: 0.45, icon: 's_armor', t: (v) => `Take ${pct(v)} less damage` },
-  regen: { n: 'Second wind', v: 0.2, cap: 2.5, icon: 's_regen', t: (v) => `Heal ${v} health a second` },
-  dash: { n: 'Quick feet', v: 0.05, cap: 0.5, icon: 's_dash', t: (v) => `Dash again ${pct(v)} sooner` },
-  mag: { n: 'Long arms', v: 0.2, cap: 2.5, icon: 's_mag', t: (v) => `+${pct(v)} pickup range` },
-  miles: { n: 'Frequent flyer', v: 0.05, cap: 0.6, icon: 's_miles', t: (v) => `+${pct(v)} air miles` },
-  kg: { n: 'Strong back', v: 1, cap: 30, icon: 's_kg', t: (v) => `Carry ${v} kg more` },
+  hp: { n: 'Health', v: 6, cap: 160, icon: 's_hp', t: (v) => `+${v} health` },
+  speed: { n: 'Move speed', v: 0.02, cap: 0.45, icon: 's_speed', t: (v) => `+${pct(v)} move speed` },
+  dmg: { n: 'Muscle', v: 0.03, cap: 2, icon: 's_dmg', t: (v) => `+${pct(v)} damage with everything` },
+  rate: { n: 'Caffeine', v: 0.025, cap: 1.2, icon: 's_rate', t: (v) => `+${pct(v)} attack speed with everything` },
+  size: { n: 'Reach', v: 0.025, cap: 0.8, icon: 's_size', t: (v) => `+${pct(v)} size of everything` },
+  crit: { n: 'Luck of the draw', v: 0.015, cap: 0.5, icon: 's_crit', t: (v) => `+${pct(v)} chance of a critical hit` },
+  critD: { n: 'Cheap shot', v: 0.08, cap: 1.5, icon: 's_critD', t: (v) => `Critical hits do ${pct(v)} more` },
+  armor: { n: 'Thick coat', v: 0.02, cap: 0.45, icon: 's_armor', t: (v) => `Take ${pct(v)} less damage` },
+  regen: { n: 'Second wind', v: 0.1, cap: 1.5, icon: 's_regen', t: (v) => `Heal ${v} health a second` },
+  dash: { n: 'Quick feet', v: 0.03, cap: 0.5, icon: 's_dash', t: (v) => `Dash again ${pct(v)} sooner` },
+  mag: { n: 'Long arms', v: 0.12, cap: 2.5, icon: 's_mag', t: (v) => `+${pct(v)} pickup range` },
+  miles: { n: 'Frequent flyer', v: 0.04, cap: 0.6, icon: 's_miles', t: (v) => `+${pct(v)} air miles` },
+  kg: { n: 'Strong back', v: 0.6, cap: 30, icon: 's_kg', t: (v) => `Carry ${v} kg more` },
+  leech: { n: 'Bite back', v: 0.02, cap: 0.25, icon: 's_leech', t: (v) => `+${pct(v)} chance a kill heals you` },
+  drops: { n: 'Light fingers', v: 0.08, cap: 1, icon: 's_drops', t: (v) => `+${pct(v)} power-up drops` },
 };
 export const TUNE = {
-  dmg: { n: 'damage', v: 0.15, cap: 3, icon: 's_dmg', t: (v) => `+${pct(v)} damage` },
-  rate: { n: 'speed', v: 0.1, cap: 1.2, icon: 's_rate', t: (v) => `Works ${pct(v)} faster` },
-  size: { n: 'size', v: 0.08, cap: 1, icon: 's_size', t: (v) => `+${pct(v)} size` },
-  crit: { n: 'critical hits', v: 0.05, cap: 0.6, icon: 's_crit', t: (v) => `+${pct(v)} critical hits` },
+  dmg: { n: 'damage', v: 0.09, cap: 3, icon: 's_dmg', t: (v) => `+${pct(v)} damage` },
+  rate: { n: 'speed', v: 0.06, cap: 1.2, icon: 's_rate', t: (v) => `Works ${pct(v)} faster` },
+  size: { n: 'size', v: 0.05, cap: 1, icon: 's_size', t: (v) => `+${pct(v)} size` },
+  crit: { n: 'critical hits', v: 0.03, cap: 0.6, icon: 's_crit', t: (v) => `+${pct(v)} critical hits` },
   n: { n: 'extra', whole: 1, rare: 2, v: 1, cap: 4, icon: 's_n', t: (v) => `+${v} of everything it fires` },
   pierce: { n: 'pierce', whole: 1, rare: 1, v: 1, cap: 4, icon: 's_pierce', t: (v) => `Goes through ${v} more` },
   bounce: { n: 'bounce', whole: 1, rare: 1, v: 1, cap: 4, icon: 's_bounce', t: (v) => `+${v} bounce` },
 };
 const pct = (v) => Math.round(v * 1000) / 10 + '%', ALL = ['dmg', 'rate', 'size', 'crit', 'n'], SHOTS = [...ALL, 'pierce', 'bounce'];
-export const tunesOf = (w) => ({ marbles: SHOTS, needles: SHOTS, bowling: SHOTS, toaster: SHOTS, boomerang: ALL, clock: ['dmg', 'rate', 'crit'], globe: ['dmg', 'rate', 'size', 'crit']})[w] || ALL;
+export const tunesOf = (w) => ({ marbles: SHOTS, needles: SHOTS, bowling: SHOTS, toaster: SHOTS, boomerang: ALL, clock: ['rate'], globe: ['dmg', 'rate', 'size', 'crit']})[w] || ALL;
+// The alarm clock only gets this one, in small steps, and nothing else in the game speeds it up: it must never freeze everything all the time.
+const RING = { ...TUNE.rate, v: 0.03, cap: 0.3, t: (v) => `Rings ${pct(v)} more often` };
+export const tuneOf = (w, u) => (w === 'clock' && u === 'rate' ? RING : TUNE[u]);
+// what can be special about a weapon. A clock does no damage, so all it can be is lighter
+export const affixesOf = (w) => (w === 'clock' ? ['feather'] : Object.keys(AFFIX));
 
 // Souvenirs do something a stat can't. They weigh nothing and stack up to max.
 export const PASSIVES = {
@@ -112,7 +119,7 @@ export const POWERS = {
   gold: { n: 'First Class Upgrade', t: 10, c: '#ffd34d', d: 'Three times the air miles' },
   alarm: { n: 'Fire Alarm', t: 0, c: '#ff5a4d', d: 'Evacuate everybody' },
   hoover: { n: 'Lost and Found', t: 0, c: '#6ff0d8', d: 'All air miles fly to you' },
-  sandwich: { n: 'Airport Sandwich', t: 0, c: '#ffe9b0', d: '+35 health. Cost you nothing' },
+  sandwich: { n: 'First Aid Kit', t: 0, c: '#5fe08a', d: '+30 health' },
 };
 
 export const ENEMIES = {
@@ -124,12 +131,16 @@ export const ENEMIES = {
   cube: { n: 'a packing cube', hp: 6, sp: 200, r: 11, d: 6, coin: 0 },
   crate: { n: 'something marked FRAGILE', hp: 24, sp: 160, r: 22, d: 10, coin: 2 },
   shell: { n: 'a hard-shell suitcase', hp: 80, sp: 78, r: 29, d: 16, coin: 4 },
+  pet: { n: 'a pet carrier', hp: 20, sp: 0, r: 20, d: 12, coin: 2 },
+  stuffed: { n: 'an overstuffed holdall', hp: 58, sp: 74, r: 28, d: 15, coin: 3 },
+  leaky: { n: 'a leaky toiletry bag', hp: 26, sp: 130, r: 18, d: 8, coin: 2 },
+  guide: { n: 'a tour guide', hp: 62, sp: 96, r: 22, d: 10, coin: 5 },
   golden: { n: 'a golden suitcase', hp: 130, sp: 285, r: 22, d: 0, coin: 40 },
   case: { n: 'a suitcase', hp: 16, sp: 0, r: 22, d: 0, coin: 3 },
   // Bosses. hp is only how tough one is next to the others: MODES says how much health each flight's boss has. no: events that would clash with it
   carousel: { n: 'The Carousel', hp: 1, sp: 70, r: 92, d: 20, coin: 60, boss: 'It never stops going round' },
   cone: { n: 'Wet Floor', hp: 1, sp: 92, r: 62, d: 16, coin: 60, boss: 'Caution. It means it' },
-  vending: { n: 'The Vending Machine', hp: 1.1, sp: 42, r: 80, d: 18, coin: 60, boss: 'Exact change only. No refunds' },
+  vending: { n: 'The Vending Machine', hp: 1, sp: 42, r: 80, d: 18, coin: 60, boss: 'Exact change only. No refunds' },
   trunk: { n: 'Oversized Item', hp: 0.9, sp: 74, r: 84, d: 19, coin: 90, boss: 'Please collect from the special desk' },
   tug: { n: 'The Baggage Tug', hp: 0.9, sp: 60, r: 70, d: 19, coin: 90, boss: 'Mind your backs' },
   set1: { n: 'The Matching Set', hp: 1.05, sp: 112, r: 54, d: 18, coin: 45, boss: 'Sold as a pair' },
@@ -148,11 +159,10 @@ export const ENEMIES = {
 export const FLIGHTS = 15;
 export const ZONES = ['Arrivals', 'Baggage Hall', 'Duty Free', 'Lost Property', 'Departures'];
 export const BOSSES = [['carousel', 'cone', 'vending'], ['trunk', 'tug', 'set1'], ['tester', 'snow', 'claw'], ['teddy', 'piano', 'cleaner'], ['board', 'tower', 'customs']];
-// the bags that come at you, for each part of the airport
-export const WAVES = [
-  { duffel: 7, pack: 3 }, { duffel: 6, pack: 5, roller: 3, brief: 1 }, { duffel: 5, pack: 5, vanity: 4, brief: 2, crate: 2 },
-  { duffel: 3, pack: 5, roller: 4, vanity: 3, brief: 2, shell: 2, crate: 2 }, { pack: 5, roller: 4, vanity: 3, brief: 3, shell: 3, crate: 2 },
-];
+// The bags that come at you: the first flight each kind turns up on, how common it is then, and how common it is by the last flight.
+// The last wave before a boss is drawn from the next flight's list, so new kinds always turn up a little early.
+const MOBS = { duffel: [1, 7, 2], pack: [1, 4, 5], roller: [2, 2, 4], pet: [3, 2, 3], stuffed: [4, 0.9, 2.2], brief: [5, 1, 3], vanity: [5, 1.5, 3], leaky: [6, 1.2, 2], crate: [6, 1.5, 2], guide: [7, 0.6, 1], shell: [8, 1.5, 3] };
+export function mobsOn(r) { r = Math.min(r, FLIGHTS); const o = {}; for (const k in MOBS) { const [a, b, c] = MOBS[k]; if (r >= a) o[k] = b + ((c - b) * (r - a)) / (FLIGHTS - a); } return o; }
 // Two ways to play the same game. A list of two goes evenly from the first flight to the last; a longer list has one entry per flight.
 //   waves: how many before the boss      wave: seconds each one lasts      spawn: how fast they arrive      cap: most on screen at once     tough: how much health they have
 //   boss: boss health      guards and guardCap: how fast bags arrive, and the most at once, while you fight the boss
@@ -162,12 +172,12 @@ export const WAVES = [
 //   luck: how fancy the things you are offered are       miles: air miles per level, lower is faster      picks: free level-ups at the start
 export const MODES = {
   regular: {
-    n: 'Regular shift', d: 'Starts quiet, builds up', waves: 3, wave: [50, 60], spawn: [0.75, 1.5], cap: [34, 190], guards: [1, 1.5], guardCap: [14, 50], tough: [1, 1.2, 1.5, 1.9, 2.4, 3, 3.7, 4.6, 5.7, 7, 8.7, 10.6, 13, 15.5, 18], boss: [1000, 2200, 3500, 5000, 7000, 10000, 14500, 19000, 24000, 30000, 37000, 44000, 56000, 70000, 90000],
-    ev: [24, 16], evFrom: 3, events: { golden: 3, belts: 4, turbulence: 5, blackout: 6, stampede: 7, rain: 8, plane: 10 }, cases: 17, first: 2, luck: [-2, 0], bite: 1.1, bossBite: 0.6, speed: 1, power: 0.6, elite: 5, miles: 11, picks: 0,
+    n: 'Regular shift', d: 'Starts quiet, builds up', waves: 3, wave: [50, 60], spawn: [0.85, 1.55], cap: [44, 205], guards: [1, 1.7], guardCap: [14, 58], tough: [1, 1.2, 1.4, 1.6, 1.85, 2.15, 2.5, 2.95, 3.5, 4.2, 5, 6, 7.2, 8.7, 10.5], boss: [900, 1900, 3000, 4000, 5400, 7400, 9800, 12800, 16500, 21000, 26500, 33000, 41000, 51000, 64000],
+    ev: [24, 16], evFrom: 3, events: { golden: 3, belts: 4, turbulence: 5, blackout: 6, stampede: 7, rain: 8, plane: 10 }, cases: 17, first: 2, luck: [-2, 0], bite: [1.3, 1.1], bossBite: [0.58, 0.75], speed: 1, power: 0.35, elite: 4, miles: 6, picks: 0,
   },
   mayhem: {
-    n: 'Mayhem', d: 'Everything at once, right away', waves: 3, wave: [50, 60], spawn: [1.5, 1.8], cap: [70, 230], guards: [2.6, 3.2], guardCap: [40, 110], tough: [1.3, 1.8, 2.6, 3.6, 5, 7, 9.5, 13, 17.5, 23, 31, 41, 53, 67, 85], boss: [1900, 3500, 5800, 9000, 13500, 19000, 27000, 37000, 48000, 62000, 80000, 100000, 128000, 160000, 200000],
-    ev: [14, 10], evFrom: 1, events: { golden: 1, belts: 1, turbulence: 2, blackout: 2, rain: 3, plane: 4, stampede: 3 }, cases: 9, first: 4, luck: [0, 0], bite: 1.25, bossBite: 0.75, speed: 1.14, power: 1.2, elite: 2, miles: 17, picks: 2,
+    n: 'Mayhem', d: 'Everything at once, right away', waves: 3, wave: [50, 60], spawn: [0.95, 1.7], cap: [50, 235], guards: [2, 3.2], guardCap: [30, 110], tough: [1, 1.4, 1.9, 2.5, 3.3, 4.4, 5.9, 7.9, 10.5, 14, 18.5, 24.5, 32, 42, 54], boss: [1300, 2700, 4500, 6900, 10200, 14500, 21000, 28500, 37000, 48000, 62000, 79000, 100000, 125000, 155000],
+    ev: [14, 10], evFrom: 1, events: { golden: 1, belts: 1, turbulence: 2, blackout: 2, rain: 3, plane: 4, stampede: 3 }, cases: 9, first: 4, luck: [0, 0], bite: [1.2, 1.1], bossBite: [0.5, 0.75], speed: 1.1, power: 0.55, elite: 2, miles: 9, picks: 2,
   },
 };
 export const EVENTS = {

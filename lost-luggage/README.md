@@ -9,6 +9,8 @@ A fast top-down roguelike. You are the night porter at an airport where the suit
 - You get one new item per flight: beat the boss and pick one of three. Levelling up only gives small boosts to you or to one of your weapons.
 - Items are yours for good. You can't lose or drop them, so choose what goes in your 23 kg bag.
 - Dash tricks: leave a banana peel, a trail of fire or a cardboard cutout of yourself, and stack the ones you like.
+- Healing is scarce. If you want more of it, build for it: cards and souvenirs can make your kills heal you.
+- Eleven kinds of ordinary luggage, and they do not all just walk at you: wheelie cases charge, pet carriers leap, toiletry bags leave puddles and tour guides hurry everyone else along.
 - 20 weapons, from a hair dryer to a suspicious package. They all fire by themselves.
 - 11 pairs of weapons that do something special together, plus souvenirs, and 9 power-ups that last until the flight ends at most.
 - Five parts of the airport, and all of them keep going wrong: power cuts, turbulence, a plane through the middle of the hall.

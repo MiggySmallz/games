@@ -26,6 +26,10 @@ const ENEMY = {
   cube: [32, 32, () => { R(-11, -11, 22, 22, 5, '#ffc6de'); mouth(7, 5, 0); eyes(0, -3, 4, 3); }],
   crate: [58, 58, () => { R(-22, -20, 44, 42, 3, '#d9a65b'); for (const y of [-7, 7]) L([[-20, y], [20, y]], '#a8783a', 2.4); R(-22, -20, 44, 42, 3, null, 3.4); R(-17, 7, 34, 11, 1, '#e8443a', 2); T('FRAGILE', 0, 13, 10.5, '#fff'); eyes(0, -6, 8, 5.4, 0); L([[-15, -15], [-6, -12]], INK, 3); L([[15, -15], [6, -12]], INK, 3); }],
   shell: [80, 88, (o) => { L([[-11, -28], [-11, -39], [11, -39], [11, -28]], INK, 7.5); L([[-11, -28], [-11, -39], [11, -39], [11, -28]], '#c6d0da', 3); R(-30, -30, 60, 64, 15, '#3fae7c'); for (const x of [-20, -7, 7, 20]) L([[x, -23], [x, 27]], '#2f8a63', 4.4); R(-30, -30, 60, 64, 15, null, 3.6); mouth(22, 12, o && 16); eyes(0, -9, 11, 7); wheels(19, 37); }],
+  pet: [62, 68, (o) => { for (const s of [-1, 1]) P([[s * 21, -13], [s * 18, -28], [s * 7, -16]], '#ff9a3d'); R(-24, -17, 48, 40, 13, '#ff9a3d'); R(-24, 11, 48, 12, [0, 0, 13, 13], '#d9742a', 0); R(-24, -17, 48, 40, 13, null, 3.2); R(-17, -12, 34, 18, 6, '#3a2440', 2.6); eyes(0, -3, 7.5, 5); for (const x of [-12, 0, 12]) L([[x, -11], [x, 5]], '#cdd6e0', 2); mouth(15, 14, o && 8); }],
+  stuffed: [84, 78, (o) => { arc(0, -22, 12, Math.PI, 0, INK, 8); arc(0, -22, 12, Math.PI, 0, '#ffe0a8', 3.4); P([[-25, -20], [-34, -31], [-26, -34], [-15, -24]], '#fff'); P([[17, -24], [22, -35], [33, -30], [25, -18]], '#ff7bc0'); El(0, 4, 35, 27, 0, '#6d9a3c', 3.6); c.save(); El(0, 4, 33, 25, 0, null, 0); c.clip(); El(0, 28, 38, 14, 0, '#4f7429', 0); for (const x of [-22, 16]) R(x, -26, 7, 60, 0, '#d7b26a', 0); c.restore(); El(0, 4, 35, 27, 0, null, 3.6); mouth(21, 11, o && 13); eyes(0, -6, 10, 6); }],
+  leaky: [52, 72, (o) => { R(-13, -31, 9, 15, 3, '#ff5fa2', 2.6); R(1, -28, 12, 12, 3, '#fff', 2.6); R(-19, -19, 38, 40, 10, '#8fe6d6'); R(-19, -19, 38, 9, [10, 10, 0, 0], '#4fb7a6', 0); R(-19, -19, 38, 40, 10, null, 3.2); El(-12, 25, 4, 6, 0, '#ff5fa2', 2.2); El(7, 27, 5, 7, 0, '#ff5fa2', 2.2); mouth(13, 10, o && 9); eyes(0, -3, 7); }],
+  guide: [68, 100, (o) => { L([[17, -14], [17, -45]], INK, 6); L([[17, -14], [17, -45]], '#fff', 2.4); P([[17, -46], [-12, -39], [17, -31]], '#ff2f86', 3); R(-22, -17, 44, 46, 9, '#ffd34d'); R(-22, 12, 44, 8, 0, '#e0a92c', 0); R(-22, -17, 44, 46, 9, null, 3.4); mouth(15, 13, o && 11); eyes(0, -4, 8, 5.4); wheels(13, 34); }],
   golden: [56, 76, (o) => { L([[-9, -20], [-9, -34], [9, -34], [9, -20]], INK, 7); L([[-9, -20], [-9, -34], [9, -34], [9, -20]], '#fff2b8', 2.8); R(-21, -22, 42, 48, 8, '#ffc93a'); P([[-21, 6], [-2, -22], [10, -22], [-21, 22]], '#ffe791', 0); R(-21, -22, 42, 48, 8, null, 3.4); mouth(12, 10, o && 7); eyes(0, -7, 8, 6, 0); wheels(13, 29); }],
   case: [64, 56, () => { R(-9, -23, 18, 11, 4, null, 7.5); c.strokeStyle = '#efe3c8'; c.lineWidth = 3; c.stroke(); R(-26, -15, 52, 37, 7, '#c98a4b'); for (const x of [-17, 11]) R(x, -15, 6, 37, 0, '#8a5630', 0); R(-26, -15, 52, 37, 7, null, 3.4); L([[-26, 1], [26, 1]], INK, 2.4); for (const x of [-17, 11]) R(x - 1, -3, 8, 8, 1.5, '#ffd34d', 2); El(1, 10, 7, 5, -0.2, '#5fc0ff', 1.6); P([[-6, -11], [4, -12], [3, -5], [-6, -5]], '#ff7a5c', 1.6); }],
 };
@@ -88,7 +92,10 @@ const ITEM = {
   insurance: () => { P([[-17, -17], [0, -21], [17, -17], [15, 7], [0, 21], [-15, 7]], '#4673c8'); L([[-8, 0], [-2, 7], [9, -8]], '#fff', 5); },
 };
 // small boosts, for you or for one weapon
+const cross = (y, r, w, f, l) => P([[-w, y - r], [w, y - r], [w, y - w], [r, y - w], [r, y + w], [w, y + w], [w, y + r], [-w, y + r], [-w, y + w], [-r, y + w], [-r, y - w], [-w, y - w]], f, l);
 const STAT = {
+  leech: () => { for (const s of [-1, 1]) P([[s * 3, -14], [s * 17, -14], [s * 9, 9]], '#fff'); R(-20, -19, 40, 8, 3, '#ff6f91', 2.8); c.beginPath(); c.moveTo(0, 2); c.quadraticCurveTo(10, 14, 0, 20); c.quadraticCurveTo(-10, 14, 0, 2); paint('#e8443a', 2.6); },
+  drops: () => { C(0, 0, 18, '#5fc0ff'); P([[3, -13], [-9, 3], [-1, 3], [-4, 13], [9, -4], [1, -4]], '#fff', 2.6); },
   hp: () => { c.beginPath(); c.moveTo(0, 19); c.bezierCurveTo(-32, -2, -17, -26, 0, -10); c.bezierCurveTo(17, -26, 32, -2, 0, 19); c.closePath(); paint('#ff4d6d'); El(-8, -7, 5, 3.4, -0.7, '#ffb3c1', 0); },
   speed: () => { P([[-20, 11], [-18, -9], [-6, -11], [3, 0], [18, 4], [21, 13], [-20, 13]], '#ff5a4d'); R(-21, 11, 43, 7, 3, '#fff', 2.8); for (const x of [-6, -1, 4]) L([[x, -3 + (x + 6) * 0.6], [x + 5, -7 + (x + 6) * 0.6]], '#fff', 2.4); },
   dmg: () => { R(-16, -10, 32, 31, 5, '#33304a'); R(-18, -18, 36, 9, 3, '#e8443a'); T('MAX', 0, 6, 15, '#ffd34d'); },
@@ -115,9 +122,10 @@ const POWER = {
   gold: () => { P([[-17, 11], [-20, -9], [-9, -1], [0, -16], [9, -1], [20, -9], [17, 11]], '#fff6cf'); R(-17, 9, 34, 7, 1, '#ffb800', 2.6); },
   alarm: () => { c.beginPath(); c.arc(0, 4, 13, Math.PI, 0); c.closePath(); paint('#ff5a4d'); R(-17, 4, 34, 10, 2, '#fff'); for (const a of [-2.4, -1.57, -0.74]) L([[Math.cos(a) * 17, 2 + Math.sin(a) * 17], [Math.cos(a) * 22, 2 + Math.sin(a) * 22]], '#fff', 3); },
   hoover: () => { C(-3, -3, 12, '#fff'); L([[6, 6], [16, 16]], INK, 7); T('?', -3, -2, 18, '#1a9c88'); },
-  sandwich: () => { P([[-19, 7], [0, -13], [19, 7]], '#f4d9a0'); L([[-15, 10], [15, 10]], '#e8443a', 4); L([[-17, 7], [17, 7]], '#7ac74f', 4); R(-19, 11, 38, 6, 2, '#e9b36a', 2.6); },
+  sandwich: () => { R(-7, -17, 14, 8, 3, null, 5); R(-19, -12, 38, 29, 5, '#fff'); cross(2, 8.5, 3.4, '#22b455', 0); },
 };
 const DOTS = {
+  plus: [60, 60, () => { C(0, 0, 26, '#0c9a3e', 4); arc(0, 0, 21, 3.5, 5.2, '#4fe08a', 3); cross(0, 17, 6.5, '#fff', 3); }],
   px: [8, 8, () => { c.fillStyle = '#fff'; c.fillRect(-8, -8, 16, 16); }],
   glow: [128, 128, () => { const g = c.createRadialGradient(0, 0, 0, 0, 0, 64); for (let i = 0; i <= 10; i++) { const t = i / 10; g.addColorStop(t, `rgba(255,255,255,${(1 - t) ** 2.2})`); } c.fillStyle = g; c.fillRect(-64, -64, 128, 128); }],
   dot: [40, 40, () => C(0, 0, 18, '#fff', 0)],
@@ -162,7 +170,7 @@ const DOTS = {
 };
 
 let sheet;
-export function makeAtlas(width = 2560, height = 4096) { // no side over 4096, the most that some phones can take
+export function makeAtlas(width = 3072, height = 4096) { // no side over 4096, the most that some phones can take
   const canvas = document.createElement('canvas'), S = 2, uv = {}; canvas.width = width; canvas.height = height; c = canvas.getContext('2d'); let x = 4, y = 4, row = 0;
   const add = (name, w, h, draw, arg) => { const W = Math.ceil(w * S), H = Math.ceil(h * S); if (x + W + 8 > canvas.width) { x = 4; y += row + 8; row = 0; } if (y + H > canvas.height) throw new Error('art sheet is full at ' + name); c.save(); c.beginPath(); c.rect(x, y, W, H); c.clip(); c.translate(x + W / 2, y + H / 2); c.scale(S, S); draw(arg); c.restore(); uv[name] = [x / canvas.width, y / canvas.height, (x + W) / canvas.width, (y + H) / canvas.height, w, h, x, y]; x += W + 8; row = Math.max(row, H); };
   const list = []; for (const k in ENEMY) list.push(['e_' + k, ...ENEMY[k]], ['o_' + k, ...ENEMY[k], 1]); for (const k in boss) list.push(['e_' + k, ...boss[k]]); for (const k in boss) if (k !== 'carousel' && k !== 'hub') list.push(['o_' + k, ...boss[k], 1]);
