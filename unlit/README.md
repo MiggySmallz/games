@@ -16,6 +16,8 @@ Then open `dist/index.html`. It is one self-contained file you can send to anyon
 
 **Controls:** move the mouse to swing the hook (drag on touch). Esc or P pauses. Progress saves automatically.
 
+**Timer:** the clock in the corner only runs while you play, and carries on when you come back to a saved climb. Your fastest finish on each map is kept. Hide the clock with "Show timer" on the pause screen.
+
 ## Changing things
 
 | To change | Edit | Then run |

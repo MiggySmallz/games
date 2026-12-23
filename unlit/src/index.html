@@ -16,10 +16,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #story p.on{opacity:1}
 #story p.hint{font-style:italic;font-size:clamp(16px,1.7vw,20px)}
 #story p.fall{font-style:italic}
+#timer{position:fixed;top:max(18px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font-size:clamp(19px,1.7vw,24px);font-variant-numeric:lining-nums tabular-nums;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px rgba(6,10,18,.75),0 0 18px rgba(6,10,18,.6)}
+#timer.on{opacity:.9}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:6vh clamp(28px,8vw,130px);opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
 .screen.on{opacity:1;visibility:visible}
 #title{background:linear-gradient(90deg,rgba(14,20,28,.62),rgba(14,20,28,.18) 48%,transparent 70%)}
-@media (max-aspect-ratio:1/1){#title{justify-content:flex-start;padding-top:11vh;background:linear-gradient(180deg,rgba(14,20,28,.62),transparent 70%)}}
+@media (max-aspect-ratio:1/1){#title{justify-content:flex-start;padding-top:11vh;background:linear-gradient(180deg,rgba(14,20,28,.7) 62%,transparent 95%)}}
 #pause{background:rgba(12,17,25,.66)}
 #end{align-items:center;text-align:center;justify-content:flex-end;background:linear-gradient(0deg,rgba(6,9,18,.75),transparent 60%)}
 h1{margin:0;font-weight:400;font-size:clamp(64px,11vw,150px);line-height:.95;letter-spacing:.02em}
@@ -32,6 +34,7 @@ button:hover,button:focus-visible{color:var(--ember);border-color:var(--ember)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:5px}
 label{display:grid;grid-template-columns:8em minmax(120px,220px);align-items:center;gap:16px;font-size:18px;min-height:40px}
 input[type=range]{accent-color:var(--ember);width:100%}
+input[type=checkbox]{accent-color:var(--ember);width:20px;height:20px;margin:0;cursor:pointer}
 .maps{display:flex;flex-wrap:wrap;gap:26px 56px}
 .map{width:min(17em,100%)}
 .map button:first-child{font-size:clamp(25px,2.4vw,32px)}
@@ -51,19 +54,20 @@ input[type=range]{accent-color:var(--ember);width:100%}
 <canvas id="c" tabindex="-1" aria-label="Unlit, a climbing game"></canvas>
 <div id="vig"></div>
 <div id="story" aria-live="polite"></div>
+<div id="timer" role="timer" aria-label="Time climbing"></div>
 <section id="title" class="screen">
   <h1>Unlit</h1>
   <p class="sub">A barrel, a hook on a pole, and a long way to go.</p>
   <div class="maps">
-    <div class="map"><button id="go1">The Light</button><p>Up a lonely sea stack, to a lighthouse that has gone dark.</p><p class="at" id="at1"></p><button class="small" id="fresh1" hidden>Start over</button></div>
-    <div class="map"><button id="go2">The Letters</button><p>Along an open coast, to whoever kept writing to you.</p><p class="at" id="at2"></p><button class="small" id="fresh2" hidden>Start over</button></div>
+    <div class="map"><button id="go1">The Light</button><p>Up a lonely sea stack, to a lighthouse that has gone dark.</p><p class="at" id="at1"></p><p class="at" id="best1"></p><button class="small" id="fresh1" hidden>Start over</button></div>
+    <div class="map"><button id="go2">The Letters</button><p>Along an open coast, to whoever kept writing to you.</p><p class="at" id="at2"></p><p class="at" id="best2"></p><button class="small" id="fresh2" hidden>Start over</button></div>
   </div>
   <p class="note">Nothing catches you if you fall. Your place is kept if you leave. Best with a mouse and headphones.</p>
 </section>
 <section id="pause" class="screen">
   <h2>Resting</h2>
   <p class="sub" id="pinfo" style="margin-bottom:0"></p>
-  <div class="opts"><label>Hook speed <input id="sens" type="range" min=".4" max="2.2" step=".05"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".05"></label><label>Music <input id="mus" type="range" min="0" max="1" step=".05"></label><label>Wind and sea <input id="amb" type="range" min="0" max="1" step=".05"></label></div>
+  <div class="opts"><label>Hook speed <input id="sens" type="range" min=".4" max="2.2" step=".05"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".05"></label><label>Music <input id="mus" type="range" min="0" max="1" step=".05"></label><label>Wind and sea <input id="amb" type="range" min="0" max="1" step=".05"></label><label>Show timer <input id="timing" type="checkbox"></label></div>
   <div class="row"><button id="resume">Keep climbing</button><button id="leave">Choose a map</button><button id="restart">Start over</button></div>
 </section>
 <section id="end" class="screen">

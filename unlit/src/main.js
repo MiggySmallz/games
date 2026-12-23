@@ -29,7 +29,7 @@ const drops = Array.from({ length: 26 }, () => { const o = new THREE.Sprite(new 
 const audio = new Audio(), mood = {};
 
 const G = { mode: 'title', time: 0, clock: 0, falls: 0, best: 0, seen: {}, fallLines: [], peak: 0, calm: 0, locked: false, sens: 1, end: 0, camS: 0, camY: 1, dist: 12, dry: 9 };
-const opts = Object.assign({ sens: 1, vol: 0.8, mus: 0.7, amb: 1, map: 1 }, store.get(OPT)); G.sens = opts.sens; audio.vol = opts.vol; audio.mus = opts.mus; audio.amb = opts.amb;
+const opts = Object.assign({ sens: 1, vol: 0.8, mus: 0.7, amb: 1, map: 1, timer: true }, store.get(OPT)); G.sens = opts.sens; audio.vol = opts.vol; audio.mus = opts.mus; audio.amb = opts.amb;
 let MAP, stage, sim, prev, hero, actors; const stages = {};
 const wrapD = (d) => (MAP.C ? d - Math.round(d / MAP.C) * MAP.C : d);
 const snap = () => { const b = sim.barrel.getPosition(), h = sim.hook.getPosition(), o = sim.turns * sim.C; return { s: b.x + o, y: b.y, hs: h.x + o, hy: h.y }; };
@@ -116,10 +116,13 @@ async function buildStage(m) {
 // ---------------------------------------------------------------- menus
 const fmt = (t) => { const h = (t / 3600) | 0, m = ((t / 60) | 0) % 60, s = (t | 0) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
 const falls = () => `${G.falls} ${G.falls === 1 ? 'fall' : 'falls'}`;
+const bestKey = (id) => 'unlit-best-' + id; // fastest finish on each map, in seconds
+// the clock in the corner: runs only while you play, and carries on from where a saved climb left off
+let shown = ''; const drawTimer = () => { const on = opts.timer && G.mode === 'play', s = on ? fmt(G.time) : shown; if (s !== shown) $('timer').textContent = shown = s; $('timer').classList.toggle('on', on); };
 const show = (id) => { for (const k of ['title', 'pause', 'end']) $(k).classList.toggle('on', k === id); document.body.classList.toggle('playing', !id); };
 function title() {
   G.mode = 'title'; say.clear();
-  for (const id of [1, 2]) { const m = MAPS[id], sv = store.get(m.key); $('at' + id).textContent = sv?.sim ? `Resting ${m.where(sv.sim.b[0] + (sv.sim.n || 0) * m.C, sv.sim.b[1])}, after ${fmt(sv.time)}` : ''; $('fresh' + id).hidden = !sv?.sim; }
+  for (const id of [1, 2]) { const m = MAPS[id], sv = store.get(m.key); $('at' + id).textContent = sv?.sim ? `Resting ${m.where(sv.sim.b[0] + (sv.sim.n || 0) * m.C, sv.sim.b[1])}, after ${fmt(sv.time)}` : ''; $('fresh' + id).hidden = !sv?.sim; const b = store.get(bestKey(id)); $('best' + id).textContent = b ? `Fastest finish ${fmt(b)}` : ''; }
   show('title');
 }
 async function begin(id, fresh) {
@@ -138,6 +141,7 @@ for (const id of [1, 2]) { $('go' + id).onclick = () => begin(id, false); twice(
 $('resume').onclick = resume; twice($('restart'), () => begin(MAP.id, true)); $('leave').onclick = () => { save(); title(); };
 $('again').onclick = () => begin(MAP.id, true); $('next').onclick = () => begin(MAP.id === 1 ? 2 : 1, false);
 for (const [id, key, fn] of [['sens', 'sens', (v) => (G.sens = v)], ['vol', 'vol', (v) => audio.setVolume(v)], ['mus', 'mus', (v) => audio.setMusic(v)], ['amb', 'amb', (v) => audio.setAmbient(v)]]) { $(id).value = opts[key]; $(id).oninput = (e) => { opts[key] = +e.target.value; fn(opts[key]); store.set(OPT, opts); }; }
+$('timing').checked = opts.timer; $('timing').onchange = (e) => { opts.timer = e.target.checked; store.set(OPT, opts); };
 addEventListener('pagehide', save); setInterval(() => { if (G.mode === 'play') save(); }, 2000);
 
 // ---------------------------------------------------------------- simulation tick
@@ -171,7 +175,9 @@ function splash(k) {
   for (const d of drops) { d.life = 0.5 + Math.random() * 0.5; place(sim.s + (Math.random() - 0.5) * 0.9, MAP.level.water(sim.s)?.y ?? 0, 0.3 + Math.random() * 0.5, d.o.position); const a = Math.random() * 6.28, r = (0.6 + Math.random() * 1.6) * k; d.v.set(Math.cos(a) * r, (2.5 + Math.random() * 4.5) * k, Math.sin(a) * r); d.k = k; d.o.visible = true; }
 }
 function finish() {
-  G.mode = 'ending'; G.end = 0; G.lit = 0; if (!window.UNLIT?.test) store.del(MAP.key); say.clear(); document.exitPointerLock?.(); $('stats').textContent = `${fmt(G.time)}  ·  ${falls()}`; $('endname').textContent = MAP.endTitle; $('again').textContent = MAP.again; $('next').textContent = MAP.next;
+  G.mode = 'ending'; G.end = 0; G.lit = 0; if (!window.UNLIT?.test) store.del(MAP.key); say.clear(); document.exitPointerLock?.(); $('endname').textContent = MAP.endTitle; $('again').textContent = MAP.again; $('next').textContent = MAP.next;
+  const old = store.get(bestKey(MAP.id)), faster = !old || G.time < old; if (faster && !window.UNLIT?.test) store.set(bestKey(MAP.id), G.time);
+  $('stats').textContent = `${fmt(G.time)}  ·  ${falls()}${!old ? '' : faster ? '  ·  your fastest yet' : `  ·  fastest ${fmt(old)}`}`;
   say.add(null, { hold: 1200 });
   for (const t of MAP.ending) if (t === null) say.add(null, { hold: MAP.id === 1 ? 7500 : 4500, fn: () => { G.lit = 1e-3; audio.finale(); } }); else say.add(t, { hold: 3800 });
   say.add(null, { hold: 1500, fn: () => { show('end'); } });
@@ -188,6 +194,7 @@ function frame(dt) {
     while (G.acc >= DT) { G.acc -= DT; if (G.mode === 'play') step(); else { prev = snap(); sim.setTarget(1.1, 0.9); sim.step(); } }
     al = G.acc / DT;
   } else prev = snap();
+  drawTimer();
   const now = snap(); if (MAP.C && Math.abs(now.s - prev.s) > MAP.C / 2) prev = now;
   const L = (k) => prev[k] + (now[k] - prev[k]) * al, s = L('s'), y = L('y'), vel = sim.barrel.getLinearVelocity(), sp = Math.hypot(vel.x, vel.y);
   hero.update(s, y, L('hs'), L('hy'), vel.x, dt, t);
