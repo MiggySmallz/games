@@ -16,8 +16,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #story p.on{opacity:1}
 #story p.hint{font-style:italic;font-size:clamp(16px,1.7vw,20px)}
 #story p.fall{font-style:italic}
-#timer{position:fixed;top:max(18px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font-size:clamp(19px,1.7vw,24px);font-variant-numeric:lining-nums tabular-nums;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px rgba(6,10,18,.75),0 0 18px rgba(6,10,18,.6)}
+#timer{position:fixed;top:max(18px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font-size:clamp(19px,1.7vw,24px);font-variant-numeric:lining-nums tabular-nums;pointer-events:none;opacity:0;transition:opacity .6s,color .6s;text-shadow:0 1px 3px rgba(6,10,18,.75),0 0 18px rgba(6,10,18,.6)}
 #timer.on{opacity:.9}
+#timer.done{opacity:1;color:var(--ember)}
+#got{margin:14px 0 0;font-size:clamp(52px,8vw,92px);line-height:1;font-variant-numeric:lining-nums tabular-nums;color:var(--ember)}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:6vh clamp(28px,8vw,130px);opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
 .screen.on{opacity:1;visibility:visible}
 #title{background:linear-gradient(90deg,rgba(14,20,28,.62),rgba(14,20,28,.18) 48%,transparent 70%)}
@@ -72,6 +74,7 @@ input[type=checkbox]{accent-color:var(--ember);width:20px;height:20px;margin:0;c
 </section>
 <section id="end" class="screen">
   <h2 id="endname">Lit</h2>
+  <p id="got" aria-label="Your time"></p>
   <p class="sub" id="stats" style="margin:10px 0 18px"></p>
   <div class="row"><button id="next">Go ashore</button><button id="again">Wash ashore again</button></div>
 </section>

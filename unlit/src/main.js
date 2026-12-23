@@ -118,7 +118,7 @@ const fmt = (t) => { const h = (t / 3600) | 0, m = ((t / 60) | 0) % 60, s = (t |
 const falls = () => `${G.falls} ${G.falls === 1 ? 'fall' : 'falls'}`;
 const bestKey = (id) => 'unlit-best-' + id; // fastest finish on each map, in seconds
 // the clock in the corner: runs only while you play, and carries on from where a saved climb left off
-let shown = ''; const drawTimer = () => { const on = opts.timer && G.mode === 'play', s = on ? fmt(G.time) : shown; if (s !== shown) $('timer').textContent = shown = s; $('timer').classList.toggle('on', on); };
+let shown = ''; const drawTimer = () => { const done = G.mode === 'ending' && !$('end').classList.contains('on'), on = opts.timer && (G.mode === 'play' || done), s = on ? fmt(G.time) : shown; if (s !== shown) $('timer').textContent = shown = s; $('timer').classList.toggle('on', on); $('timer').classList.toggle('done', on && done); };
 const show = (id) => { for (const k of ['title', 'pause', 'end']) $(k).classList.toggle('on', k === id); document.body.classList.toggle('playing', !id); };
 function title() {
   G.mode = 'title'; say.clear();
@@ -177,7 +177,7 @@ function splash(k) {
 function finish() {
   G.mode = 'ending'; G.end = 0; G.lit = 0; if (!window.UNLIT?.test) store.del(MAP.key); say.clear(); document.exitPointerLock?.(); $('endname').textContent = MAP.endTitle; $('again').textContent = MAP.again; $('next').textContent = MAP.next;
   const old = store.get(bestKey(MAP.id)), faster = !old || G.time < old; if (faster && !window.UNLIT?.test) store.set(bestKey(MAP.id), G.time);
-  $('stats').textContent = `${fmt(G.time)}  ·  ${falls()}${!old ? '' : faster ? '  ·  your fastest yet' : `  ·  fastest ${fmt(old)}`}`;
+  $('got').textContent = fmt(G.time); $('stats').textContent = `${falls()}${!old ? '' : faster ? '  ·  your fastest yet' : `  ·  fastest ${fmt(old)}`}`;
   say.add(null, { hold: 1200 });
   for (const t of MAP.ending) if (t === null) say.add(null, { hold: MAP.id === 1 ? 7500 : 4500, fn: () => { G.lit = 1e-3; audio.finale(); } }); else say.add(t, { hold: 3800 });
   say.add(null, { hold: 1500, fn: () => { show('end'); } });
