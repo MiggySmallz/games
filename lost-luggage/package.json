@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "description": "A fast, silly roguelike. You are an airport porter, the suitcases bite, and whatever was packed inside is your weapon.",
+  "color": "#2b2547",
   "scripts": {
     "dev": "node tools/build.mjs --serve",
     "build": "node tools/build.mjs",

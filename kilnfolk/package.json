@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "description": "A creature-catching adventure where every creature is part animal, part crockery. Explore a glazed-tile country, battle with cards, and find the four Weathers that got out.",
+  "color": "#24479b",
   "scripts": {
     "dev": "node tools/build.mjs --serve",
     "build": "node tools/build.mjs",

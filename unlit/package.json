@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "description": "A quiet Foddian climbing game about a castaway, a grapnel and a light that went out.",
+  "color": "#5a5260",
   "scripts": {
     "dev": "node tools/build.mjs --serve",
     "build": "node tools/build.mjs",

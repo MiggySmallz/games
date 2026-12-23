@@ -12,6 +12,13 @@ To make a new game, follow [.claude/skills/new-game/SKILL.md](.claude/skills/new
 - `package-lock.json` is committed. The publish step runs `npm ci`, which fails without it.
 - `displayName` and `description` are set in `package.json`. They are the game's name and text on the front page.
 
+Two more things give it a proper card on the front page. Without them it gets a plain grey one.
+
+- `cover.webp` in the game's folder: 1280 by 800, under about 150 KB, a real scene from the game with its name on it and no buttons.
+- `color` in `package.json`: a dark colour from the game, like `#24479b`. White text goes on top of it.
+
+The page itself is `.github/front-page.mjs`.
+
 One game that fails to build stops the whole site from publishing, so build before you push.
 
 The folder name becomes the address: `lost-luggage` is at `/games/lost-luggage/`.

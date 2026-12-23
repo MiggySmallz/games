@@ -4,9 +4,9 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { frontPage } from './front-page.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), out = path.join(root, '_site');
-const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out);
 
 const games = [];
@@ -18,35 +18,10 @@ for (const d of fs.readdirSync(root, { withFileTypes: true })) {
   for (const cmd of ['npm ci', 'npm run build']) execSync(cmd, { cwd: dir, stdio: 'inherit' });
   if (!fs.existsSync(path.join(dir, 'dist/index.html'))) throw new Error(`${d.name}: the build made no dist/index.html`);
   fs.cpSync(path.join(dir, 'dist'), path.join(out, d.name), { recursive: true });
-  games.push({ slug: d.name, name: pkg.displayName || pkg.name, text: pkg.description });
+  const cover = fs.existsSync(path.join(dir, 'cover.webp')); if (cover) fs.copyFileSync(path.join(dir, 'cover.webp'), path.join(out, d.name, 'cover.webp'));
+  games.push({ slug: d.name, name: pkg.displayName || pkg.name, text: pkg.description, color: pkg.color, cover });
 }
 if (!games.length) throw new Error('No games were built');
 
-fs.writeFileSync(path.join(out, 'index.html'), `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Games</title>
-<style>
-body{margin:0;min-height:100vh;background:#26323c;color:#eef0ee;font:19px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
-main{max-width:36em;margin:0 auto;padding:14vh 28px 10vh}
-h1{font-size:clamp(40px,7vw,60px);font-weight:400;line-height:1.1;margin:0 0 1.1em}
-ul{list-style:none;margin:0;padding:0}
-li+li{margin-top:2.2em}
-a{color:#ffc077;font-size:1.5em;text-underline-offset:.2em;text-decoration-thickness:1px}
-a:hover,a:focus-visible{color:#fff}
-p{margin:.35em 0 0;color:#cdd5d8}
-</style>
-</head>
-<body>
-<main>
-<h1>Games</h1>
-<ul>
-${games.map((g) => `<li><a href="${encodeURIComponent(g.slug)}/">${esc(g.name)}</a><p>${esc(g.text)}</p></li>`).join('\n')}
-</ul>
-</main>
-</body>
-</html>
-`);
+fs.writeFileSync(path.join(out, 'index.html'), frontPage(games));
 console.log(`_site: ${games.map((g) => g.slug).join(', ')}`);

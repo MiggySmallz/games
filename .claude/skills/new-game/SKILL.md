@@ -17,7 +17,8 @@ Pick a short lowercase name with dashes. It becomes the address, so don't change
 
 ```
 my-game/
-  package.json        name, displayName, description, scripts
+  package.json        name, displayName, description, color, scripts
+  cover.webp          its picture on the front page, 1280 by 800
   package-lock.json   made by npm install, and committed
   README.md           what it is, the play link, controls, how to work on it
   src/index.html      the page, with <script type="module">/*BUNDLE*/</script> at the end of the body
@@ -28,7 +29,7 @@ my-game/
 For a JavaScript game, the quickest start is to copy from Lost Luggage:
 
 - `lost-luggage/tools/build.mjs` works as it is. Change only the port number. It puts the whole game in one HTML file, replacing `/*BUNDLE*/` with the code. Load other file types, such as images, sounds or models, by adding them to its `loader` list as `dataurl` or `binary`.
-- `lost-luggage/package.json`: change `name`, `displayName` and `description`, remove the font, and remove the `bot` script until there is one.
+- `lost-luggage/package.json`: change `name`, `displayName`, `description` and `color`, remove the font, and remove the `bot` script until there is one.
 
 Then run `npm install` in the new folder.
 
@@ -39,6 +40,7 @@ Any other engine is fine too, as long as `npm run build` makes `dist/index.html`
 - `.claude/launch.json`: a new entry with a port no other game uses.
 - `README.md` at the top of the repo: a row in the table.
 - The game's own `README.md`.
+- `cover.webp`, once the game looks like itself. `AGENTS.md` says what makes a good one.
 
 ## 4. Build it
 

@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "description": "A cosy farm with a secret. Grow banned plants in a faded seaside town, mix them into something ridiculous, sell them after dark and stay clear of the wardens.",
+  "color": "#1c6673",
   "scripts": {
     "dev": "node tools/build.mjs --serve",
     "build": "node tools/build.mjs",
