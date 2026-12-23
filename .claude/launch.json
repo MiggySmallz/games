@@ -18,6 +18,15 @@
         "--serve"
       ],
       "port": 5179
+    },
+    {
+      "name": "low-tide",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "low-tide/tools/build.mjs",
+        "--serve"
+      ],
+      "port": 5180
     }
   ]
 }
