@@ -7,6 +7,7 @@ Small games, one folder each. Play them at **https://miggysmallz.github.io/games
 | [Unlit](unlit/) | A quiet, cruel climbing game about a castaway in a barrel and a lighthouse that went dark. | Blender, three.js |
 | [Lost Luggage](lost-luggage/) | A fast, loud roguelike. The suitcases bite, and whatever was packed inside is your weapon. | WebGL, esbuild |
 | [Low Tide](low-tide/) | A cosy farm with a secret. Grow banned plants by the sea, mix them into something ridiculous, sell them after dark and dodge the wardens. | Canvas, esbuild |
+| [Kilnfolk](kilnfolk/) | A creature-catching adventure in a country made of glazed tiles. Every creature is part animal, part crockery, and battles are fought with cards. | Canvas, esbuild |
 
 ## Adding a game
 

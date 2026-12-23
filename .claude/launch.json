@@ -27,6 +27,15 @@
         "--serve"
       ],
       "port": 5180
+    },
+    {
+      "name": "kilnfolk",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "kilnfolk/tools/build.mjs",
+        "--serve"
+      ],
+      "port": 5181
     }
   ]
 }

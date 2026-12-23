@@ -1,0 +1,18 @@
+{
+  "name": "kilnfolk",
+  "displayName": "Kilnfolk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A creature-catching adventure where every creature is part animal, part crockery. Explore a glazed-tile country, battle with cards, and find the four Weathers that got out.",
+  "scripts": {
+    "dev": "node tools/build.mjs --serve",
+    "build": "node tools/build.mjs",
+    "bot": "node tools/bot.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/alegreya-sans": "^5.0.0",
+    "@fontsource/caprasimo": "^5.0.0",
+    "esbuild": "^0.28.2"
+  }
+}
