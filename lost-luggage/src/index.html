@@ -95,6 +95,10 @@ button.tag:hover:not(:disabled),button.tag:focus-visible{transform:translateY(-5
 .btn.go:hover{background:#ffe07c}
 .btn:disabled{opacity:.45;cursor:default}
 .btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:clamp(14px,2.6vh,26px)}
+#result{display:flex;flex-wrap:wrap;gap:16px 44px;margin:0 0 26px}
+#result span{display:block;font-size:22px;font-weight:600;color:var(--soft);margin-bottom:5px}
+#result .flap{font-size:clamp(38px,5vw,68px)}
+#result .flap i{color:var(--sign)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 26px;margin:0 0 24px}
 .stats div{border-top:2px solid rgba(255,255,255,.28);padding-top:7px;font-size:34px;font-weight:700;line-height:1.1}
 .stats span{display:block;font-size:19px;font-weight:500;color:var(--soft)}
@@ -113,10 +117,11 @@ input[type=checkbox]{width:25px;height:25px;accent-color:var(--sign);justify-sel
 #hp .bar i.low{background:var(--red)}
 #hp b{font-size:25px;font-weight:700}
 #top{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center}
-#clock{font-size:46px}
+#run{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}
+#clock{font-size:27px;flex-wrap:nowrap}
 #clock i{background:linear-gradient(#2b2740 0 48%,#0f0d18 48% 52%,#241f38 52%);text-shadow:none}
-#top p{font-size:20px;font-weight:600;margin-bottom:5px}
-#boss{width:min(560px,50vw)}
+#top p{font-size:20px;font-weight:600;white-space:nowrap}
+#boss{width:min(560px,max(34vw,100vw - 700px));margin:0 auto}
 #boss .bar i{background:#ff2f86}
 #boss b{font-size:29px;font-weight:700}
 #pows{display:flex;gap:8px;justify-content:center;margin-top:9px}
@@ -150,9 +155,9 @@ kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--deep);font-size:26px}
 .ready #load{display:none}
 #stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid rgba(255,255,255,.45);display:none;pointer-events:none}
-@media (max-width:760px),(max-height:520px){#feed{display:none}#combo b{font-size:40px}#combo span{font-size:20px}#clock{font-size:30px}#kit .items div{width:42px;height:42px}#kit img{width:32px;height:32px}.row{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}#title.on{background:rgba(21,18,31,.84)}#hp b,#dash{font-size:18px}#hp .bar{height:17px}#lvh{font-size:32px}#lvp{font-size:20px;margin:6px 0 10px}.row.big{gap:12px;margin-bottom:10px}.big .tag{grid-template-columns:54px 1fr;padding:15px 12px 11px;min-height:0}.big .tag .art,.big .tag .art img:first-child{width:54px;height:54px}.big .tag .badge{width:30px;height:30px}.big .tag b,.big .tag.small b{font-size:22px}.big .tag .k{font-size:17px}.big .tag p{font-size:17px}}
+@media (max-width:760px),(max-height:520px){#feed{display:none}#combo b{font-size:40px}#combo span{font-size:20px}#clock{font-size:21px}#run{gap:8px}#top p{font-size:17px}#boss b{font-size:22px}#boss .bar{height:17px}#kit .items div{width:42px;height:42px}#kit img{width:32px;height:32px}.row{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}#title.on{background:rgba(21,18,31,.84)}#hp b,#dash{font-size:18px}#hp .bar{height:17px}#lvh{font-size:32px}#lvp{font-size:20px;margin:6px 0 10px}.row.big{gap:12px;margin-bottom:10px}.big .tag{grid-template-columns:54px 1fr;padding:15px 12px 11px;min-height:0}.big .tag .art,.big .tag .art img:first-child{width:54px;height:54px}.big .tag .badge{width:30px;height:30px}.big .tag b,.big .tag.small b{font-size:22px}.big .tag .k{font-size:17px}.big .tag p{font-size:17px}}
 @media (max-width:760px){.row.big{grid-template-columns:1fr}#title .flap{font-size:min(8.2vw,54px)}}
-@media (max-width:520px){#hp{width:92px;left:14px}#hp b{font-size:20px}}
+@media (max-width:520px){#hp{width:92px;left:14px}#hp b{font-size:20px}#top{left:118px;right:12px;transform:none}#run{flex-direction:column;gap:4px}#boss{width:auto}#boss b{font-size:20px}#combo{top:240px}}
 @media (max-height:520px) and (min-width:600px){.row.big{grid-template-columns:repeat(3,minmax(0,1fr))}#level,#pocket{padding:10px 18px}}
 @media (prefers-reduced-motion:reduce){.tag,#feed div,#level.on .tag{transition:none;animation:none}}
 </style>
@@ -161,7 +166,7 @@ kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="hp"><div class="bar"><i></i></div><b class="h"></b><div id="miles"><i></i></div><b class="c"></b><div id="dash"></div></div>
-  <div id="top"><div id="timer"><p id="where"></p><div class="flap" id="clock"></div></div><div id="boss" hidden><b></b><div class="bar"><i></i></div></div><div id="pows"></div></div>
+  <div id="top"><div id="run"><p id="where"></p><div class="flap" id="clock"></div></div><div id="boss" hidden><b></b><div class="bar"><i></i></div></div><div id="pows"></div></div>
   <div id="combo"><b></b><span></span><i></i></div>
   <div id="feed"></div>
   <div id="news" role="status"><div class="flap"></div><p></p></div>
@@ -198,6 +203,7 @@ kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border
 <section class="screen sheet" id="over"><div>
   <div class="head"><h2 id="overh"></h2></div>
   <p id="overp" style="font-size:24px;margin-bottom:22px"></p>
+  <div id="result"></div>
   <div class="stats" id="stats"></div>
   <div id="found"></div>
   <div class="btns"><button class="btn go" id="again">Start another shift</button><button class="btn" id="more" hidden>Keep going with this bag</button><button class="btn" id="menu">Main menu</button></div>
@@ -210,14 +216,14 @@ kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border
     <p><b>Dash</b> with <kbd>Space</kbd> or right-click. Nothing can hurt you during a dash.</p>
     <p><b>Collect air miles.</b> Bags drop them. Fill the blue bar to level up, then pick one of three cards by clicking or pressing <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</p>
     <p><b>Most cards are small boosts,</b> for you or for one weapon you carry. They come often and they add up.</p>
-    <p><b>New items are rare.</b> Now and then one turns up on a card, and beating a boss always offers one.</p>
+    <p><b>New items come from bosses.</b> Beating a boss lets you pick one, and that is the only place they come from. One per flight, no more.</p>
     <p><b>Your items are yours for good.</b> You can't lose, drop or swap them, so choose what goes in the bag.</p>
     <p><b>Learn dash tricks.</b> Leave a banana peel, a trail of fire or a fake you behind, and stack the ones you like.</p>
     <p><b>Your limit is 23 kg.</b> Only weapons weigh anything. Strong Back and trolleys let you carry more.</p>
     <p><b>Some pairs belong together.</b> Carry both and something new happens. The card tells you when it would.</p>
     <p><b>Grab the glowing power-ups.</b> They wear off after a few seconds, and always when the flight ends.</p>
-    <p><b>Pink things hurt.</b> So do aeroplanes, a lot. If the floor turns yellow, move.</p>
-    <p><b>Survive nine flights.</b> There's a boss on every third one. Regular shift starts quiet and builds up. Mayhem doesn't wait.</p>
+    <p><b>Pink things hurt.</b> Pink on the floor means something is about to. So do aeroplanes, a lot. If the floor turns yellow, move.</p>
+    <p><b>Fifteen flights, fifteen bosses.</b> Every flight is a boss, in a different order each time, and Customs is always last. The clock at the top times your shift.</p>
   </div>
   <button class="btn go" data-back>Got it</button>
 </div></section>

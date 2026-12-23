@@ -5,12 +5,14 @@ A fast top-down roguelike. You are the night porter at an airport where the suit
 **[Play it](https://miggysmallz.github.io/games/lost-luggage/)**
 
 - Two ways to play. **Regular shift** starts quiet and builds up. **Mayhem** is everything at once, right away.
-- Level up often by collecting air miles. Most upgrades are small boosts to you or to one of your weapons, and a new item is a rare treat. Items only come from levelling up and beating bosses.
+- Every flight is a boss. There are fifteen, from a wet floor sign to air traffic control, in a different order each run. Customs is always last.
+- You get one new item per flight: beat the boss and pick one of three. Levelling up only gives small boosts to you or to one of your weapons.
 - Items are yours for good. You can't lose or drop them, so choose what goes in your 23 kg bag.
 - Dash tricks: leave a banana peel, a trail of fire or a cardboard cutout of yourself, and stack the ones you like.
 - 20 weapons, from a hair dryer to a suspicious package. They all fire by themselves.
 - 11 pairs of weapons that do something special together, plus souvenirs, and 9 power-ups that last until the flight ends at most.
-- Nine flights, three bosses, and an airport that keeps going wrong: power cuts, turbulence, a plane through the middle of the hall.
+- Five parts of the airport, and all of them keep going wrong: power cuts, turbulence, a plane through the middle of the hall.
+- Your shift is timed. The end of a run shows your time, how many flights you got through and your level, and the menu keeps your fastest win. Menus and level-ups don't count.
 - You lose everything when you die, but each run unlocks a new item to find.
 
 | | |
@@ -40,6 +42,7 @@ npm run bot          # a test player, to see how hard the game is
 | --- | --- |
 | `src/data.js` | Every item, boost, enemy, boss, event and game mode. Start here to add something |
 | `src/game.js` | The rules. Knows nothing about the screen |
+| `src/bosses.js` | How every boss fights |
 | `src/dash.js` | Everything that can happen when you dash |
 | `src/art.js` | All the pictures, drawn in code |
 | `src/view.js` | Particles, shaking, lights and everything you see in a fight |

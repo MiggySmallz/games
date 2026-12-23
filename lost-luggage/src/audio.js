@@ -66,7 +66,7 @@ export class Audio {
       // the airport
       case 'chime': this.bells([79, 76, 72, 67], 0.21, 'sine', 0.24, 0.9); this.babble(1); break; case 'poweroff': T('sawtooth', 420, 30, 1.1, 0.17, { lp: 800 }); break; case 'jet': N('bandpass', 260, 1900, 1.5, 0.95, { q: 0.7, a: 0.45, rev: 0.5 }); T('sawtooth', 90, 45, 1.7, 0.36, { a: 0.4, lp: 500 }); break; case 'alarm': for (let i = 0; i < 6; i++) T('square', i % 2 ? 640 : 860, i % 2 ? 640 : 860, 0.13, 0.13, { t: i * 0.14, lp: 3000 }); T('sine', 150, 30, 0.8, 0.7); N('lowpass', 3200, 90, 0.8, 0.55); break;
       case 'tock': T('triangle', 1050, 1050, 0.06, 0.22); break; case 'clear': this.bells([60, 64, 67, 72, 76, 79, 84], 0.07, 'triangle', 0.18, 0.7); break; case 'dead': this.bells([62, 61, 60, 59, 55], 0.17, 'sawtooth', 0.12, 0.4, { lp: 1300 }); T('sine', 130, 28, 1.5, 0.6); break;
-      default: if (k.startsWith('tier')) { const n = +k[4]; this.bells([60, 64, 67, 72].map((m) => m + n * 2), 0.05, 'square', 0.1, 0.3, { lp: 2200 + n * 700 }); T('sawtooth', 60, 240 + n * 60, 0.4, 0.17, { lp: 1200 }); }
+      default: if (k.startsWith('key')) this.bells([0, 3, 7, 12].map((m) => m + 50 + +k.slice(3) * 2), 0.03, 'triangle', 0.2, 0.7); if (k.startsWith('tier')) { const n = +k[4]; this.bells([60, 64, 67, 72].map((m) => m + n * 2), 0.05, 'square', 0.1, 0.3, { lp: 2200 + n * 700 }); T('sawtooth', 60, 240 + n * 60, 0.4, 0.17, { lp: 1200 }); }
     }
   }
   // the person on the airport speaker, who nobody has ever understood

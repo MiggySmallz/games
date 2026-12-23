@@ -126,32 +126,49 @@ export const ENEMIES = {
   shell: { n: 'a hard-shell suitcase', hp: 80, sp: 78, r: 29, d: 16, coin: 4 },
   golden: { n: 'a golden suitcase', hp: 130, sp: 285, r: 22, d: 0, coin: 40 },
   case: { n: 'a suitcase', hp: 16, sp: 0, r: 22, d: 0, coin: 3 },
-  carousel: { n: 'The Carousel', hp: 17000, sp: 70, r: 92, d: 20, coin: 60, boss: 'It never stops going round' },
-  trunk: { n: 'Oversized Item', hp: 90000, sp: 74, r: 84, d: 24, coin: 90, boss: 'Please collect from the special desk' },
-  customs: { n: 'Customs', hp: 330000, sp: 64, r: 88, d: 24, coin: 150, boss: 'Anything to declare?' },
+  // Bosses. hp is only how tough one is next to the others: MODES says how much health each flight's boss has. no: events that would clash with it
+  carousel: { n: 'The Carousel', hp: 1, sp: 70, r: 92, d: 20, coin: 60, boss: 'It never stops going round' },
+  cone: { n: 'Wet Floor', hp: 1, sp: 92, r: 62, d: 16, coin: 60, boss: 'Caution. It means it' },
+  vending: { n: 'The Vending Machine', hp: 1.1, sp: 42, r: 80, d: 18, coin: 60, boss: 'Exact change only. No refunds' },
+  trunk: { n: 'Oversized Item', hp: 0.9, sp: 74, r: 84, d: 19, coin: 90, boss: 'Please collect from the special desk' },
+  tug: { n: 'The Baggage Tug', hp: 0.9, sp: 60, r: 70, d: 19, coin: 90, boss: 'Mind your backs' },
+  set1: { n: 'The Matching Set', hp: 1.05, sp: 112, r: 54, d: 18, coin: 45, boss: 'Sold as a pair' },
+  set2: { n: 'The Matching Set', hp: 1.05, sp: 112, r: 54, d: 18, coin: 45, boss: 'Sold as a pair', second: 1 },
+  tester: { n: 'The Tester', hp: 1, sp: 66, r: 68, d: 20, coin: 100, boss: 'Would you like to try our new fragrance?' },
+  snow: { n: 'Do Not Shake', hp: 1, sp: 56, r: 80, d: 20, coin: 100, boss: 'Somebody shook it', no: ['turbulence'] },
+  claw: { n: 'The Claw Machine', hp: 1, sp: 46, r: 84, d: 20, coin: 100, boss: 'Everyone gets a prize', no: ['turbulence'] },
+  teddy: { n: 'Unclaimed Teddy', hp: 1, sp: 78, r: 78, d: 22, coin: 60, boss: 'He waited eleven years for you' },
+  piano: { n: 'The Grand Piano', hp: 0.8, sp: 30, r: 88, d: 22, coin: 120, boss: 'It said handle with care', no: ['plane'] },
+  cleaner: { n: 'The Night Cleaner', hp: 0.9, sp: 58, r: 80, d: 22, coin: 120, boss: 'Please lift your feet', no: ['turbulence'] },
+  board: { n: 'The Departures Board', hp: 0.85, sp: 26, r: 92, d: 24, coin: 140, boss: 'Everything is delayed' },
+  tower: { n: 'Air Traffic Control', hp: 1.05, sp: 28, r: 74, d: 24, coin: 140, boss: 'You are not cleared to leave', no: ['plane', 'blackout'] },
+  customs: { n: 'Customs', hp: 1.15, sp: 64, r: 88, d: 24, coin: 150, boss: 'Anything to declare?' },
 };
+// Every flight is a boss. Each part of the airport has three, in a new order every run; Customs is always the last.
+export const FLIGHTS = 15;
+export const ZONES = ['Arrivals', 'Baggage Hall', 'Duty Free', 'Lost Property', 'Departures'];
+export const BOSSES = [['carousel', 'cone', 'vending'], ['trunk', 'tug', 'set1'], ['tester', 'snow', 'claw'], ['teddy', 'piano', 'cleaner'], ['board', 'tower', 'customs']];
+// the ordinary bags that join in, for each part of the airport
 export const WAVES = [
-  { duffel: 10, pack: 3 }, { duffel: 8, pack: 5, roller: 3, brief: 1 }, { duffel: 5, pack: 4 },
-  { duffel: 6, pack: 5, roller: 4, brief: 3, crate: 2 }, { duffel: 5, pack: 5, vanity: 4, brief: 3, crate: 3, shell: 1 }, { pack: 5, roller: 3, crate: 1 },
-  { duffel: 4, pack: 6, roller: 4, vanity: 4, brief: 3, shell: 3, crate: 3 }, { pack: 7, roller: 5, vanity: 4, brief: 5, shell: 5, crate: 4 }, { pack: 6, brief: 2, roller: 2 },
+  { duffel: 7, pack: 3 }, { duffel: 6, pack: 5, roller: 3, brief: 1 }, { duffel: 5, pack: 5, vanity: 4, brief: 2, crate: 2 },
+  { duffel: 3, pack: 5, roller: 4, vanity: 3, brief: 2, shell: 2, crate: 2 }, { pack: 5, roller: 4, vanity: 3, brief: 3, shell: 3, crate: 2 },
 ];
-// Two ways to play the same game. Every list has one entry per flight.
+// Two ways to play the same game. A list of two goes evenly from the first flight to the last; a longer list has one entry per flight.
 //   spawn: how fast bags arrive      cap: most on screen at once     tough: how much health they have    boss: boss health
-//   ev: seconds between disasters    cases: seconds between suitcases to smash       power: how often power-ups drop
-//   bite, bossBite and speed: how hard bags hit, how that changes in a boss fight, and how fast they are
-//   find: chance that a level-up has one new item among the small boosts       luck: how fancy the things you are offered are
-//   miles: air miles per level, lower is faster      picks: free level-ups at the start
+//   ev: seconds between disasters, from flight evFrom       events: the first flight each one can happen in
+//   first: suitcases to smash at the start      cases: seconds between the ones after that       power: how often power-ups drop
+//   bite and speed: how hard bags hit, and how fast they are       elite: first flight with giant bags
+//   luck: how fancy the things you are offered are       miles: air miles per level, lower is faster      picks: free level-ups at the start
 export const MODES = {
   regular: {
-    n: 'Regular shift', d: 'Starts quiet, builds up', spawn: [0.5, 0.56, 0.65, 0.72, 0.8, 0.85, 0.95, 1.05, 1], cap: [28, 42, 60, 80, 105, 120, 150, 190, 180], tough: [1, 1.5, 1.8, 2.3, 3.8, 3.8, 7.5, 14, 12], boss: [0.09, 0.07, 0.12],
-    ev: [0, 24, 0, 21, 19, 0, 16, 14, 0], events: { golden: 2, belts: 2, turbulence: 4, blackout: 4, stampede: 5, rain: 5, plane: 7 }, cases: 19, first: 1, find: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05], luck: [-2, -1.6, -1, -0.6, -0.3, 0, 0, 0, 0], bite: 0.85, bossBite: 0.5, speed: 1, power: 0.5, elite: 3, miles: 1.4, picks: 0,
+    n: 'Regular shift', d: 'Starts quiet, builds up', spawn: [1, 1.5], cap: [16, 60], tough: [1, 1.2, 1.5, 1.8, 2.2, 2.6, 3.1, 3.7, 4.4, 5.2, 6.2, 7.4, 8.8, 10.4, 12], boss: [1000, 2200, 3500, 5000, 7000, 10000, 14500, 19000, 24000, 30000, 37000, 44000, 56000, 70000, 90000],
+    ev: [30, 20], evFrom: 4, events: { golden: 3, belts: 4, turbulence: 5, blackout: 6, stampede: 7, rain: 8, plane: 10 }, cases: 14, first: 2, luck: [-2, 0], bite: 0.56, speed: 1, power: 0.6, elite: 5, miles: 2.1, picks: 0,
   },
   mayhem: {
-    n: 'Mayhem', d: 'Everything at once, right away', spawn: [2.3, 2, 1.6, 1.7, 1.5, 1.4, 1.3, 1.25, 1.3], cap: [110, 125, 140, 160, 180, 200, 220, 250, 250], tough: [1.2, 2.1, 2.4, 6, 11, 10, 34, 70, 45], boss: [0.25, 0.16, 0.25],
-    ev: [8, 8, 0, 8, 8, 0, 7, 7, 0], events: { golden: 1, belts: 1, turbulence: 1, blackout: 1, rain: 1, plane: 1, stampede: 2 }, cases: 9, first: 4, find: [0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08], luck: [0, 0, 0, 0, 0, 0, 0, 0, 0], bite: 1.2, bossBite: 0.55, speed: 1.14, power: 1.3, elite: 1, miles: 2.4, picks: 2,
+    n: 'Mayhem', d: 'Everything at once, right away', spawn: [3, 3.6], cap: [50, 130], tough: [1.2, 1.6, 2.2, 2.9, 3.8, 5, 6.5, 8.5, 11, 14, 18, 23, 29, 36, 45], boss: [1900, 3500, 5800, 9000, 13500, 19000, 27000, 37000, 48000, 62000, 80000, 100000, 128000, 160000, 200000],
+    ev: [14, 10], evFrom: 1, events: { golden: 1, belts: 1, turbulence: 2, blackout: 2, rain: 3, plane: 4, stampede: 3 }, cases: 9, first: 4, luck: [0, 0], bite: 0.62, speed: 1.14, power: 1.2, elite: 2, miles: 3, picks: 2,
   },
 };
-export const ZONES = ['Arrivals', 'Baggage Hall', 'Lost Property'];
 export const EVENTS = {
   turbulence: { n: 'Turbulence', d: 'Please return to your seats' },
   blackout: { n: 'Power cut', d: 'Follow the glow' },
