@@ -10,6 +10,11 @@ const CHORDS2 = [
   [43, 59, 62, 66, 69], [40, 55, 59, 62, 66], [36, 55, 59, 64, 67], [38, 57, 62, 64, 66],
   [47, 59, 62, 66, 67], [40, 59, 62, 64, 67], [45, 57, 60, 64, 67], [38, 57, 60, 62, 66],
 ];
+// the ice is sparse: A minor, wide open fifths
+const CHORDS3 = [
+  [33, 57, 64, 71, 72], [41, 57, 60, 64, 72], [36, 55, 64, 67, 71], [38, 57, 62, 65, 72],
+  [33, 52, 60, 64, 71], [41, 53, 60, 67, 69], [40, 55, 59, 64, 67], [40, 56, 59, 62, 68],
+];
 const BAR = 9.6; // seconds per chord
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 export class Audio {
@@ -62,7 +67,7 @@ export class Audio {
   }
   // one chord: a slow swell of strings underneath, a few soft piano notes on top
   playBar() {
-    const t = this.nextBar, ch = (this.tune === 2 ? CHORDS2 : CHORDS)[this.bar % 8], round = (this.bar / 8) | 0; this.bar++; this.nextBar += BAR;
+    const t = this.nextBar, ch = (this.tune === 3 ? CHORDS3 : this.tune === 2 ? CHORDS2 : CHORDS)[this.bar % 8], round = (this.bar / 8) | 0; this.bar++; this.nextBar += BAR;
     this.pad(hz(ch[0]), t, 0.085, 420); ch.slice(1).forEach((m, i) => this.pad(hz(m), t + i * 0.25, 0.03, 900 + this.h * 500));
     // the piano rests for the first bars, then plays rising broken chords with gaps
     if (this.bar < 3) return; const v = ch.slice(1), beat = BAR / 8;
@@ -85,12 +90,23 @@ export class Audio {
   }
   lantern() { [0, 7, 12, 15].forEach((s, i) => this.note(220 * 2 ** (s / 12), i * 0.28, 0.08, 5)); }
   finale() { [0, 7, 12, 16, 19, 24].forEach((s, i) => this.note(146.8 * 2 ** (s / 12), i * 0.55, 0.12, 9)); }
+  // the ship's bell: a struck note with a bell's uneven overtones, over and over, slower each time
+  toll() {
+    if (!this.ctx) return; const c = this.ctx; let at = 0.15;
+    for (let i = 0; i < 7; i++) {
+      const t = c.currentTime + at, k = i ? 0.8 : 1; at += 2.6 + i * 0.12;
+      for (const [m, a, d] of [[0.5, 0.35, 7], [1, 0.5, 6], [1.19, 0.3, 4.5], [1.5, 0.18, 3.5], [2, 0.42, 3], [2.74, 0.16, 1.6], [4.1, 0.08, 0.8]]) {
+        const o = c.createOscillator(), e = c.createGain(); o.frequency.value = 466 * m; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(a * k * 0.2, t + 0.006); e.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(e); e.connect(this.master); e.connect(this.verb); o.start(t); o.stop(t + d + 0.1);
+      }
+    }
+  }
   hit(kind, v) {
     const c = this.ctx; if (!c || c.currentTime - this.lastHit < 0.07) return; this.lastHit = c.currentTime;
-    const t = c.currentTime, k = Math.min(1, v); const iron = /anchor|buoy|nest|gallery|signal|lamppost/.test(kind), wood = /crate|yard|plank|hull|boat|cabin|table|chair|shelf|porch|sail|thatch|cart|hoist|branch|sleeper|skiff|carriage/.test(kind);
-    const s = c.createBufferSource(); s.buffer = this.noise; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = wood ? 420 : kind === 'sand' ? 240 : 2100; f.Q.value = wood ? 3 : 1;
-    const g = c.createGain(); g.gain.setValueAtTime(k * (wood ? 1.6 : 0.8), t); g.gain.exponentialRampToValueAtTime(0.001, t + (kind === 'sand' ? 0.12 : 0.08)); s.connect(f).connect(g).connect(this.master); s.start(t, Math.random() * 3, 0.2);
-    if (kind === 'sand') return;
+    const t = c.currentTime, k = Math.min(1, v), soft = kind === 'sand' || kind === 'floor'; const iron = /anchor|buoy|nest|gallery|signal|lamppost|davit|block|winch|coaming|paddle/.test(kind), wood = /crate|yard|plank|hull|boat|cabin|table|chair|shelf|porch|sail|thatch|cart|hoist|branch|sleeper|skiff|carriage|^top$|skylight/.test(kind);
+    const s = c.createBufferSource(); s.buffer = this.noise; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = wood ? 420 : soft ? 240 : 2100; f.Q.value = wood ? 3 : 1;
+    const g = c.createGain(); g.gain.setValueAtTime(k * (wood ? 1.6 : 0.8), t); g.gain.exponentialRampToValueAtTime(0.001, t + (soft ? 0.12 : 0.08)); s.connect(f).connect(g).connect(this.master); s.start(t, Math.random() * 3, 0.2);
+    if (soft) return;
     for (const m of wood ? [170, 263] : iron ? [610, 1370, 2210] : [1180, 2630, 3910]) {
       const o = c.createOscillator(), e = c.createGain(); o.frequency.value = m * (0.97 + Math.random() * 0.06); e.gain.setValueAtTime(k * (wood ? 0.09 : 0.02), t); e.gain.exponentialRampToValueAtTime(0.0001, t + (wood ? 0.12 : iron ? 0.9 : 0.25));
       o.connect(e); e.connect(this.master); e.connect(this.verb); o.start(t); o.stop(t + 1);

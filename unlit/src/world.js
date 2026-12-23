@@ -20,7 +20,7 @@ export async function loadActors() {
 }
 export async function loadWorld(glb) {
   const w = await parse(glb);
-  w.traverse((o) => { if (o.isMesh) { o.material = paint; o.receiveShadow = true; o.castShadow = !/^(Far|Beach|Land)/.test(o.name); } });
+  w.traverse((o) => { if (o.isMesh) { o.material = paint; o.receiveShadow = true; o.castShadow = !/^(Far|Beach|Land|Wall|Glacier)/.test(o.name); } });
   return w;
 }
 
@@ -30,7 +30,7 @@ export function moodAt(moods, v, out) {
   const a = moods[i], b = moods[i + 1], t = THREE.MathUtils.smoothstep(v, a.at, b.at);
   for (const m of [a, b]) m.c ||= Object.fromEntries(KEYS.map((k) => [k, new THREE.Color(m[k])]));
   for (const k of KEYS) (out[k] ||= new THREE.Color()).lerpColors(a.c[k], b.c[k], t);
-  for (const k of ['ki', 'ai', 'den', 'star', 'glow']) out[k] = a[k] + (b[k] - a[k]) * t;
+  for (const k of ['ki', 'ai', 'den', 'star', 'glow', 'aur', 'snow']) out[k] = (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * t;
   return out;
 }
 
@@ -41,16 +41,18 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+7.1;a
 const END = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;
 
 export function makeSky() {
-  const u = { fog: { value: new THREE.Color() }, top: { value: new THREE.Color() }, star: { value: 0 }, glow: { value: 0 }, time: { value: 0 }, sunA: { value: 0 } };
+  const u = { fog: { value: new THREE.Color() }, top: { value: new THREE.Color() }, star: { value: 0 }, glow: { value: 0 }, time: { value: 0 }, sunA: { value: 0 }, aur: { value: 0 } };
   const m = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: u,
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 fog,top;uniform float star,glow,time,sunA;${NOISE}
+    fragmentShader: `varying vec3 d;uniform vec3 fog,top;uniform float star,glow,time,sunA,aur;${NOISE}
       void main(){vec3 n=normalize(d);float h=n.y;vec3 col=mix(fog,top,smoothstep(.02,.55,h));
       float a=atan(n.x,n.z);float da=abs(atan(sin(a-sunA),cos(a-sunA)));col+=vec3(1.,.5,.25)*glow*exp(-da*da*1.3)*exp(-max(h,0.)*7.)*.55;
       float cl=fbm(vec2(a*3.+time*.004,h*9.))*smoothstep(.0,.12,h)*smoothstep(.6,.15,h);col=mix(col,mix(fog,vec3(1.),.12),cl*.35*(1.-star*.7));
       vec2 g=vec2(a*70.,asin(clamp(h,-1.,1.))*70.);vec2 id=floor(g);float r=h21(id);vec2 f=fract(g)-.5-(vec2(h21(id+3.),h21(id+9.))-.5)*.6;
       float s=step(.93,r)*smoothstep(.13*r,.0,length(f*vec2(max(.2,cos(h*1.4)),1.)))*(.55+.45*sin(time*(1.+r*2.)+r*90.));col+=s*star*smoothstep(.04,.3,h)*vec3(.8,.88,1.);
+      if(aur>.01)for(int i=0;i<2;i++){float j=float(i);float w=.13+.12*j+.05*sin(a*2.3+time*.06+j*2.)+.16*(fbm(vec2(a*2.2+time*.02,3.+j*9.))-.5);float v=h-w;float c=smoothstep(-.012,.02,v)*exp(-max(v,0.)*(8.-3.*j));float ray=.35+.9*fbm(vec2(a*24.+time*.14+j*5.,h*1.4));
+        col+=aur*c*ray*mix(vec3(.08,.72,.42),vec3(.36,.22,.74),smoothstep(.0,.24,v))*(.62-.22*j);}
       gl_FragColor=vec4(col,1.);${END}}`,
   }));
   m.frustumCulled = false; m.renderOrder = -10; return { mesh: m, u };
@@ -105,6 +107,21 @@ export function makeClouds() {
       vec3 c=mix(fog*.55,mix(col,vec3(1.),.12),n*.7+m*.45);c=mix(c,fog,smoothstep(120.,620.,r));gl_FragColor=vec4(c,a*mix(k*.93,1.,smoothstep(80.,400.,r))*smoothstep(13.5,24.,r));${END}}`,
   }));
   m.position.y = 41; m.frustumCulled = false; return { mesh: m, u };
+}
+
+// falling snow: a box of flakes that always surrounds the camera
+export function makeSnow() {
+  const N = 900, u = { time: { value: 0 }, amt: { value: 0 }, cam: { value: new THREE.Vector3() }, px: { value: 600 } }, p = new Float32Array(N * 3), r = new Float32Array(N);
+  for (let i = 0; i < N; i++) { p[i * 3] = Math.random() * 34; p[i * 3 + 1] = Math.random() * 24; p[i * 3 + 2] = Math.random() * 30; r[i] = Math.random(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('rand', new THREE.BufferAttribute(r, 1));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms: u, transparent: true, depthWrite: false,
+    vertexShader: `uniform float time,amt,px;uniform vec3 cam;attribute float rand;varying float o;void main(){vec3 b=vec3(34.,24.,30.),h=b*.5;float f=1.2+rand*1.5;
+      vec3 w=position+vec3(-time*(1.1+2.2*amt)*(.7+rand*.6)+sin(time*(.6+rand)+rand*40.)*.5,-time*f,sin(time*.5+rand*20.)*.4);w=mod(w-cam+h,b)-h+cam;vec4 q=viewMatrix*vec4(w,1.);
+      gl_PointSize=px*(.035+.05*rand)/max(1.5,-q.z);o=step(rand*rand,amt)*smoothstep(1.5,4.,-q.z)*.75;gl_Position=projectionMatrix*q;}`,
+    fragmentShader: `varying float o;void main(){float d=length(gl_PointCoord-.5);float a=o*smoothstep(.5,.15,d);if(a<.01)discard;gl_FragColor=vec4(vec3(.92,.95,1.),a);${END}}`,
+  }));
+  m.frustumCulled = false; m.renderOrder = 5; return { mesh: m, u };
 }
 
 export function softSprite(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,255,255,.35)') {

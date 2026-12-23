@@ -1,4 +1,4 @@
-"""Shared modelling helpers for both UNLIT maps: palette, the Part mesh builder, rocks, crates, boards.
+"""Shared modelling helpers for every UNLIT map: palette, the Part mesh builder, rocks, crates, boards.
 Parts are modelled in flat space (s = along the climb, y = up, z = toward the camera) and then laid
 along the map's path by FRAME(s) -> (x, z, heading), so art always lines up with the physics."""
 import bpy, bmesh, json, math, os, random

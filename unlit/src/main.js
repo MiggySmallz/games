@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MAPS } from './maps.js';
 import { waterY } from './level2.js';
 import { Sim, DT, TUNE, PIVOT } from './physics.js';
-import { loadActors, loadWorld, useMap, headingAt, place, moodAt, makeSky, makeSea, makeWaters, makeClouds, makeBeam, softSprite } from './world.js';
+import { loadActors, loadWorld, useMap, headingAt, place, moodAt, makeSky, makeSea, makeWaters, makeClouds, makeBeam, makeSnow, softSprite } from './world.js';
 import { R } from './level.js';
 import { Castaway } from './castaway.js';
 import { Audio } from './audio.js';
@@ -20,7 +20,7 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, 0.3, 1
 const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); scene.add(hemi, sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 90 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
 const glow = new THREE.PointLight(0xffb45e, 0, 11, 1.6); scene.add(glow);
-const sky = makeSky(), sea = makeSea(), clouds = makeClouds(), beam = makeBeam(); scene.add(sky.mesh, sea.mesh, clouds.mesh, beam.group);
+const sky = makeSky(), sea = makeSea(), clouds = makeClouds(), beam = makeBeam(), snow = makeSnow(); scene.add(sky.mesh, sea.mesh, clouds.mesh, beam.group, snow.mesh);
 sea.mesh.renderOrder = -5; clouds.mesh.renderOrder = -4; // drawn before every glow, beam and mist sprite
 const halo = softSprite('rgba(255,214,140,1)', 'rgba(255,160,70,.28)'), white = softSprite(), WHITE = new THREE.Color(1, 1, 1);
 const mkHalo = (size, parent = scene) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false })); s.scale.setScalar(size); parent.add(s); return s; };
@@ -92,12 +92,16 @@ function resetRun() {
   Object.assign(G, { time: 0, falls: 0, best: 0, seen: {}, fallLines: [], peak: 0, calm: 0, end: 0, lit: 0, dry: 9 }); stage.lanterns.forEach((l) => (l.lit = 0)); aim.x = 1.2; aim.y = 0.2; prev = snap(); G.camS = sim.s; G.camY = sim.y;
 }
 async function buildStage(m) {
-  const st = { group: new THREE.Group(), lanterns: [], gulls: [], mist: [], end: null, sails: null, waters: null }, world = await loadWorld(m.glb); scene.add(st.group); st.group.add(world);
+  const st = { group: new THREE.Group(), lanterns: [], gulls: [], mist: [], windows: [], end: null, bell: null, sails: null, waters: null }, world = await loadWorld(m.glb); scene.add(st.group); st.group.add(world);
   world.traverse((o) => {
-    if (o.name === 'Lamp' || o.name === 'HomeWindows') { st.end = o; o.material = o.material.clone(); o.material.emissive.set(m.id === 1 ? '#ffcf7a' : '#ffb35c'); o.material.emissiveIntensity = 0; }
-    if (o.name === 'Sails') st.sails = o;
+    if (/^(Lamp|HomeWindows|Bell)/.test(o.name)) { st.end = o; o.material = o.material.clone(); o.material.emissive.set(m.id === 1 ? '#ffcf7a' : '#ffb35c'); o.material.emissiveIntensity = 0; }
+    if (/^Sails/.test(o.name)) st.sails = o;
   });
   if (st.sails) { const sp = m.level.spinners[0], g = new THREE.Group(); place(sp.s, sp.y, 0.02, g.position); g.rotation.y = headingAt(sp.s); st.sails.removeFromParent(); g.add(st.sails); st.group.add(g); st.spin = sp.w; }
+  if (m.id === 3) { // the bell hangs from its own pivot, and the village waits in the dark
+    const g = (st.bell = new THREE.Group()); place(m.end.s, m.end.y + 2.62, -1, g.position); g.rotation.y = headingAt(m.end.s); st.end.removeFromParent(); g.add(st.end); st.group.add(g);
+    for (const [x, y, z] of [[92, 14, -239], [120, 20, -237], [101, 17, -239], [141, 18, -237], [110, 21, -241], [131, 24, -242], [126, 59, -314]]) { const h = mkHalo(13, st.group); h.position.set(x, y, z); st.windows.push(h); }
+  }
   for (const l of m.level.lanterns) {
     if (l.id === m.wake || l.hidden) continue; const o = actors.Lantern.clone(), g = actors.LanternGlass.clone(), z = -0.95; g.material = g.material.clone(); g.material.emissive.set('#ff9d3c'); g.material.emissiveIntensity = 0; g.castShadow = false;
     const h = new THREE.Group(); h.add(o, g); place(l.s, l.y, z, h.position); h.rotation.y = headingAt(l.s) + 0.4; st.group.add(h); const ha = mkHalo(3.4, st.group); place(l.s, l.y + 0.27, z + 0.2, ha.position); st.lanterns.push({ ...l, glass: g, halo: ha, lit: 0 });
@@ -106,6 +110,8 @@ async function buildStage(m) {
   if (m.id === 1) {
     for (let i = 0; i < 9; i++) { const w = (i % 2 ? -1 : 1) * (0.1 + (i % 3) * 0.03); st.gulls.push({ ...gull(), a: i * 2.1, w, r: R + 7 + ((i * 7) % 16), x: 0, z: 0, y: [9, 14, 27, 31, 34, 38, 58, 66, 72][i], f: 7 + (i % 3) }); }
     for (let i = 0; i < 46; i++) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: white, transparent: true, depthWrite: false, opacity: 0.2 })); const hy = 30 + ((i * 37) % 24); o.scale.set(9 + (i % 5) * 2.4, 3.6 + (i % 4), 1); st.group.add(o); st.mist.push({ o, s: (i * 23.7) % m.C, y: hy, z: 1.4 + ((i * 3) % 5), v: 0.25 + (i % 4) * 0.12, op: 0.05 + 0.13 * (1 - Math.abs(hy - 44) / 16) }); }
+  } else if (m.id === 3) {
+    for (let i = 0; i < 30; i++) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: white, transparent: true, depthWrite: false, opacity: 0.2 })); const hy = 38 + ((i * 37) % 14); o.scale.set(9 + (i % 5) * 2.4, 3.4 + (i % 4), 1); st.group.add(o); st.mist.push({ o, s: -12 + ((i * 23.7) % 72), y: hy, z: 1.6 + ((i * 3) % 5), v: 0.3 + (i % 4) * 0.12, op: 0.04 + 0.1 * (1 - Math.abs(hy - 45) / 9) }); }
   } else {
     [[8, 9], [30, 14], [46, 24], [60, 17], [88, 22], [112, 32], [140, 41], [160, 56], [186, 66], [214, 75]].forEach(([s, y], i) => { const p = place(s, 0, -11 - (i % 3) * 4); st.gulls.push({ ...gull(), a: i * 1.7, w: (i % 2 ? -1 : 1) * (0.16 + (i % 3) * 0.05), r: 6 + (i % 4) * 2.5, x: p.x, z: p.z, y, f: 7 + (i % 3) }); });
     st.waters = makeWaters(waterY, 60, 125); st.group.add(st.waters.group);
@@ -122,7 +128,7 @@ let shown = ''; const drawTimer = () => { const done = G.mode === 'ending' && !$
 const show = (id) => { for (const k of ['title', 'pause', 'end']) $(k).classList.toggle('on', k === id); document.body.classList.toggle('playing', !id); };
 function title() {
   G.mode = 'title'; say.clear();
-  for (const id of [1, 2]) { const m = MAPS[id], sv = store.get(m.key); $('at' + id).textContent = sv?.sim ? `Resting ${m.where(sv.sim.b[0] + (sv.sim.n || 0) * m.C, sv.sim.b[1])}, after ${fmt(sv.time)}` : ''; $('fresh' + id).hidden = !sv?.sim; const b = store.get(bestKey(id)); $('best' + id).textContent = b ? `Fastest finish ${fmt(b)}` : ''; }
+  for (const id of [1, 2, 3]) { const m = MAPS[id], sv = store.get(m.key); $('at' + id).textContent = sv?.sim ? `Resting ${m.where(sv.sim.b[0] + (sv.sim.n || 0) * m.C, sv.sim.b[1])}, after ${fmt(sv.time)}` : ''; $('fresh' + id).hidden = !sv?.sim; const b = store.get(bestKey(id)); $('best' + id).textContent = b ? `Fastest finish ${fmt(b)}` : ''; }
   show('title');
 }
 async function begin(id, fresh) {
@@ -137,9 +143,9 @@ function resume() { audio.start(); show(null); G.mode = 'play'; lock(); }
 const save = () => { if ((G.mode === 'play' || G.mode === 'pause') && !window.UNLIT?.test) store.set(MAP.key, { sim: sim.save(), time: G.time, falls: G.falls, best: G.best, seen: G.seen }); };
 // anything that throws away progress asks twice
 const twice = (el, fn) => { const label = el.textContent; let armed = 0; el.onclick = () => { if (Date.now() - armed < 3000) { armed = 0; el.textContent = label; fn(); } else { armed = Date.now(); el.textContent = 'Lose everything?'; setTimeout(() => (el.textContent = label), 3000); } }; };
-for (const id of [1, 2]) { $('go' + id).onclick = () => begin(id, false); twice($('fresh' + id), () => begin(id, true)); }
+for (const id of [1, 2, 3]) { $('go' + id).onclick = () => begin(id, false); twice($('fresh' + id), () => begin(id, true)); }
 $('resume').onclick = resume; twice($('restart'), () => begin(MAP.id, true)); $('leave').onclick = () => { save(); title(); };
-$('again').onclick = () => begin(MAP.id, true); $('next').onclick = () => begin(MAP.id === 1 ? 2 : 1, false);
+$('again').onclick = () => begin(MAP.id, true); $('next').onclick = () => begin((MAP.id % 3) + 1, false);
 for (const [id, key, fn] of [['sens', 'sens', (v) => (G.sens = v)], ['vol', 'vol', (v) => audio.setVolume(v)], ['mus', 'mus', (v) => audio.setMusic(v)], ['amb', 'amb', (v) => audio.setAmbient(v)]]) { $(id).value = opts[key]; $(id).oninput = (e) => { opts[key] = +e.target.value; fn(opts[key]); store.set(OPT, opts); }; }
 $('timing').checked = opts.timer; $('timing').onchange = (e) => { opts.timer = e.target.checked; store.set(OPT, opts); };
 addEventListener('pagehide', save); setInterval(() => { if (G.mode === 'play') save(); }, 2000);
@@ -148,7 +154,7 @@ addEventListener('pagehide', save); setInterval(() => { if (G.mode === 'play') s
 function step() {
   prev = snap(); sim.impact = 0; readAim(); sim.step();
   const vel = sim.barrel.getLinearVelocity(), sp = Math.hypot(vel.x, vel.y);
-  if (sim.strike) audio.hit(sim.hookItem?.k || 'rock', 0.15 + sim.strike * 0.045);
+  if (sim.strike) audio.hit(sim.hookItem?.snow ? 'sand' : sim.hookItem?.k || 'rock', 0.15 + sim.strike * 0.045);
   if (sim.impact > 2.2) audio.thud(sim.impact / 9);
   if (sim.wet > 0.15) {
     if (G.dry > 0.5) { audio.splash(0.2 + Math.abs(vel.y) * 0.06); splash(Math.min(1, 0.3 + Math.abs(vel.y) / 16)); if (!G.seen.river) { G.seen.river = 1; if (!say.busy) say.add(null, { hold: 1200 }); say.add(RIVER_HINT, { cls: 'hint' }); } }
@@ -179,14 +185,14 @@ function finish() {
   const old = store.get(bestKey(MAP.id)), faster = !old || G.time < old; if (faster && !window.UNLIT?.test) store.set(bestKey(MAP.id), G.time);
   $('got').textContent = fmt(G.time); $('stats').textContent = `${falls()}${!old ? '' : faster ? '  ·  your fastest yet' : `  ·  fastest ${fmt(old)}`}`;
   say.add(null, { hold: 1200 });
-  for (const t of MAP.ending) if (t === null) say.add(null, { hold: MAP.id === 1 ? 7500 : 4500, fn: () => { G.lit = 1e-3; audio.finale(); } }); else say.add(t, { hold: 3800 });
+  for (const t of MAP.ending) if (t === null) say.add(null, { hold: MAP.id === 1 ? 7500 : 4500, fn: () => { G.lit = 1e-3; if (MAP.id === 3) audio.toll(); else audio.finale(); } }); else say.add(t, { hold: 3800 });
   say.add(null, { hold: 1500, fn: () => { show('end'); } });
 }
 
 // ---------------------------------------------------------------- frame
 const lookAt = new THREE.Vector3(), tmp = new THREE.Vector3();
 function frame(dt) {
-  G.clock += dt; const t = G.clock, one = MAP.id === 1, ending = G.mode === 'ending';
+  G.clock += dt; const t = G.clock, one = MAP.id === 1, ice = MAP.id === 3, ending = G.mode === 'ending';
   let al = 1;
   if (G.mode === 'play' || ending) {
     if (!ending) G.time += dt;
@@ -198,15 +204,15 @@ function frame(dt) {
   const now = snap(); if (MAP.C && Math.abs(now.s - prev.s) > MAP.C / 2) prev = now;
   const L = (k) => prev[k] + (now[k] - prev[k]) * al, s = L('s'), y = L('y'), vel = sim.barrel.getLinearVelocity(), sp = Math.hypot(vel.x, vel.y);
   hero.update(s, y, L('hs'), L('hy'), vel.x, dt, t);
-  const river = !one && s > 64 && s < 128 ? clamp(1 - (y - waterY(s)) / 26, 0, 1) : 0;
-  audio.update(t, (y / MAP.top) * 80, G.mode === 'pause' ? 0 : sp, sim.scrape > 0.9 && G.mode === 'play' ? Math.min(0.07, (sim.scrape - 0.9) * 0.02) : 0, river);
+  const river = MAP.id === 2 && s > 64 && s < 128 ? clamp(1 - (y - waterY(s)) / 26, 0, 1) : 0;
+  audio.update(t, ice ? 30 + y * 0.5 : (y / MAP.top) * 80, G.mode === 'pause' ? 0 : sp, sim.scrape > 0.9 && G.mode === 'play' ? Math.min(0.07, (sim.scrape - 0.9) * 0.02) : 0, river);
 
   // the camera travels with you, always facing the path side-on
   const k = 1 - Math.exp(-dt * 5), kf = 1 - Math.exp(-dt * (vel.y < -8 ? 9 : 4.5)); G.camS += (s + sim.target.x * 0.25 + (one ? 0 : clamp(vel.x * 0.12, -1.6, 1.6)) - G.camS) * k; G.camY += (y - G.camY) * kf;
   let dist = (one ? 11.5 : 13) + clamp(sp - 6, 0, 10) * (one ? 0.25 : 0.4), cs = G.camS, cy = G.camY, up = one ? 1.5 : 1.9;
   const tall = cam.aspect < 1; if (tall) dist *= 1.35;
   if (G.mode === 'title') { cs = G.camS - (tall ? 0.4 : 3.4); cy += tall ? 2.6 : 1.1; dist = (tall ? 17 : 13.5) + (one ? 0 : 3); }
-  if (ending) { G.end += dt; const e = smootherstep(G.lit ? (G.lit += dt) : 0, 1.5, 26); if (one) { dist += e * 64; up += e * 12; cs += e * 16; cy += e * 2; } else { dist += e * 34; up += e * 13; cs -= e * 13; cy += e * 3; } }
+  if (ending) { G.end += dt; const e = smootherstep(G.lit ? (G.lit += dt) : 0, 1.5, 26); if (one) { dist += e * 64; up += e * 12; cs += e * 16; cy += e * 2; } else if (ice) { dist += e * 30; up += e * 9; cs += e * 7; } else { dist += e * 34; up += e * 13; cs -= e * 13; cy += e * 3; } }
   G.dist += (dist - G.dist) * (1 - Math.exp(-dt * 2)); if (ending) G.dist = dist;
   place(cs, cy + up, G.dist, cam.position); place(cs, cy + 0.75, 0, lookAt); if (G.mode === 'title') place(cs + 0.6, cy + 1.7, 0, lookAt);
   cam.position.y += Math.sin(t * 0.5) * 0.05; if (cam.position.y < 0.7) cam.position.y = 0.7; cam.lookAt(lookAt);
@@ -215,11 +221,12 @@ function frame(dt) {
   moodAt(MAP.moods, one && cam.position.y > 90 ? 90 : MAP.moodOf(s, y), mood); scene.fog.color.copy(mood.fog); scene.fog.density = mood.den;
   const th = headingAt(cs); sun.color.copy(mood.key); sun.intensity = mood.ki; hemi.color.copy(mood.amb); hemi.groundColor.copy(mood.gnd); hemi.intensity = mood.ai;
   place(s, y, 0, sun.target.position); sun.position.copy(sun.target.position).add(tmp.set(Math.sin(th + 0.75) * 22, 25, Math.cos(th + 0.75) * 22));
-  sky.mesh.position.copy(cam.position); sky.u.fog.value.copy(mood.fog); sky.u.top.value.copy(mood.top); sky.u.star.value = mood.star; sky.u.glow.value = mood.glow; sky.u.time.value = t; sky.u.sunA.value = th + Math.PI - 0.7;
+  sky.mesh.position.copy(cam.position); sky.u.fog.value.copy(mood.fog); sky.u.top.value.copy(mood.top); sky.u.star.value = mood.star; sky.u.glow.value = mood.glow; sky.u.time.value = t; sky.u.sunA.value = th + Math.PI - 0.7 - (one ? 0 : Math.PI); sky.mesh.rotation.y = one ? 0 : Math.PI; /* keeps the sky's seam behind the camera */ sky.u.aur.value = mood.aur;
+  snow.mesh.visible = mood.snow > 0.01; snow.u.amt.value = mood.snow; snow.u.time.value = t; snow.u.cam.value.copy(cam.position); snow.u.px.value = renderer.domElement.height;
   if (one) {
     sea.u.fog.value.copy(mood.fog); sea.u.top.value.copy(mood.top); sea.u.den.value = mood.den; sea.u.time.value = t;
     clouds.u.col.value.copy(mood.amb).lerp(mood.key, 0.35); clouds.u.fog.value.copy(mood.fog); clouds.u.time.value = t;
-  } else { const u = stage.waters.u; u.fog.value.copy(mood.fog); u.top.value.copy(mood.top); u.key.value.copy(mood.key); u.den.value = mood.den; u.time.value = t; }
+  } else if (stage.waters) { const u = stage.waters.u; u.fog.value.copy(mood.fog); u.top.value.copy(mood.top); u.key.value.copy(mood.key); u.den.value = mood.den; u.time.value = t; }
   const ca = one ? smoothstep(cam.position.y, 47, 58) * (ending ? clamp(1 - (G.lit || 0), 0, 1) : 1) : 0; clouds.mesh.visible = ca > 0.01; clouds.u.a.value = ca; sea.mesh.visible = one && (y < 62 || ending);
 
   // lanterns
@@ -231,13 +238,14 @@ function frame(dt) {
   if (near) { place(near.s, near.y + 0.75, -0.2, glow.position); glow.intensity = near.lit * 26 * (0.94 + 0.06 * Math.sin(t * 11)); }
 
   // what you came for: the lamp, or the windows of the house
-  const lit = G.lit ? smoothstep(G.lit, 0, 3) : 0; stage.end.material.emissiveIntensity = one ? lit * 3 : 0.05 + lit * 1.6;
-  if (one) place(MAP.end.s, 84.4, -3, bigHalo.position); else place(228.5, 67.6, -0.9, bigHalo.position);
-  bigHalo.scale.setScalar(one ? 16 : 9); bigHalo.material.opacity = lit * (one ? 1 : 0.6); bigHalo.visible = lit > 0;
+  const lit = G.lit ? smoothstep(G.lit, 0, 3) : 0; stage.end.material.emissiveIntensity = one ? lit * 3 : ice ? lit * 0.25 : 0.05 + lit * 1.6;
+  if (ice) { stage.bell.rotation.z = lit * 0.55 * Math.sin((G.lit || 0) * 2.35) * Math.exp(-Math.max(0, (G.lit || 0) - 16) * 0.12); stage.windows.forEach((w, i) => { const a = G.lit ? smoothstep(G.lit, 5 + i * 1.4, 6.5 + i * 1.4) : 0; w.visible = a > 0.01; w.material.opacity = a * (0.85 + 0.15 * Math.sin(t * 3 + i * 2)); }); }
+  if (one) place(MAP.end.s, 84.4, -3, bigHalo.position); else if (ice) place(MAP.end.s, MAP.end.y + 2, -0.7, bigHalo.position); else place(228.5, 67.6, -0.9, bigHalo.position);
+  bigHalo.scale.setScalar(one ? 16 : 9); bigHalo.material.opacity = lit * (one ? 1 : ice ? 0.25 : 0.6); bigHalo.visible = lit > 0;
   beam.group.visible = one && lit > 0; beam.group.position.copy(bigHalo.position); beam.u.a.value = lit; beam.group.rotation.y = t * 0.45; sea.u.beam.value = lit; sea.u.beamA.value = t * 0.45;
-  if (lit) { glow.position.copy(bigHalo.position); glow.intensity = lit * (one ? 160 : 60); glow.distance = one ? 40 : 16; } else glow.distance = 11;
+  if (lit) { glow.position.copy(bigHalo.position); glow.intensity = lit * (one ? 160 : ice ? 14 : 60); glow.distance = one ? 40 : 16; } else glow.distance = 11;
   const answer = one && G.lit > 11 ? smoothstep(G.lit, 11, 13) * (0.5 + 0.5 * Math.sin(t * 2.1)) : 0; ship.visible = answer > 0; ship.material.opacity = answer; if (answer) { const a = (G.camS + 16) / R + Math.PI + 0.2; ship.position.set(Math.sin(a) * 420, 1.5, Math.cos(a) * 420); }
-  farLight.visible = !one; if (!one) { farLight.position.set(95, 85.3, -326); farLight.material.opacity = 0.12 + 0.88 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9), 10); } // your light, still going round
+  farLight.visible = !one; if (!one) { farLight.position.set(...MAP.far); farLight.material.opacity = 0.12 + 0.88 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9), 10); } // your light, still going round
   if (stage.sails) stage.sails.rotation.z = stage.spin * (sim.time - DT * (1 - al));
 
   for (const g of stage.gulls) { const a = g.a + t * g.w, yy = g.y + Math.sin(t * 0.4 + g.a) * 1.5; g.o.position.set(g.x + Math.sin(a) * g.r, yy, g.z + Math.cos(a) * g.r); g.o.rotation.y = a + (g.w < 0 ? Math.PI : 0); g.o.rotation.z = 0.1; const fl = Math.sin(t * g.f + g.a * 9) * (Math.sin(t * 0.5 + g.a * 3) > 0 ? 0.5 : 0.08); g.L.rotation.x = -fl; g.Rr.rotation.x = Math.PI + fl; g.o.visible = Math.abs(yy - y) < 40; }

@@ -12,7 +12,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .playing canvas{cursor:none}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(8,12,20,.05) 55%,rgba(8,12,20,.15) 78%,rgba(8,12,20,.34) 100%)}
 #story{position:fixed;left:0;right:0;bottom:max(9vh,40px);padding:0 24px;text-align:center;pointer-events:none}
-#story p{margin:0 auto;max-width:34em;font-size:clamp(18px,2.1vw,25px);line-height:1.45;text-wrap:balance;opacity:0;transition:opacity .9s;text-shadow:0 1px 3px rgba(6,10,18,.75),0 0 26px rgba(6,10,18,.7)}
+#story p{margin:0 auto;max-width:34em;font-size:clamp(18px,2.1vw,25px);line-height:1.45;text-wrap:balance;opacity:0;transition:opacity .9s;text-shadow:0 1px 3px rgba(6,10,18,.9),0 0 10px rgba(6,10,18,.65),0 0 26px rgba(6,10,18,.75)}
 #story p.on{opacity:1}
 #story p.hint{font-style:italic;font-size:clamp(16px,1.7vw,20px)}
 #story p.fall{font-style:italic}
@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #timer.on{opacity:.9}
 #timer.done{opacity:1;color:var(--ember)}
 #got{margin:14px 0 0;font-size:clamp(52px,8vw,92px);line-height:1;font-variant-numeric:lining-nums tabular-nums;color:var(--ember)}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:6vh clamp(28px,8vw,130px);opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
+.screen{position:fixed;inset:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;padding:6vh clamp(28px,8vw,130px);opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
 .screen.on{opacity:1;visibility:visible}
 #title{background:linear-gradient(90deg,rgba(14,20,28,.62),rgba(14,20,28,.18) 48%,transparent 70%)}
 @media (max-aspect-ratio:1/1){#title{justify-content:flex-start;padding-top:11vh;background:linear-gradient(180deg,rgba(14,20,28,.7) 62%,transparent 95%)}}
@@ -46,6 +46,7 @@ input[type=checkbox]{accent-color:var(--ember);width:20px;height:20px;margin:0;c
 .map .small{font-size:16px;margin-top:2px;border-color:transparent;color:var(--soft)}
 .opts{margin:26px 0 30px}
 .note{margin:34px 0 0;font-size:16px;color:var(--soft);max-width:32em;line-height:1.5}
+@media (max-aspect-ratio:1/1) and (max-width:600px){#title{padding-top:5vh;padding-bottom:20px}#title .sub{margin:8px 0 14px;font-size:16px}#title h1{font-size:56px}.maps{gap:12px}.map button:first-child{font-size:23px;padding:3px 0;min-height:40px}.map p{margin:6px 0 0;font-size:15px;line-height:1.35}.map .at{font-size:15px;margin-top:3px}.map .small{font-size:15px;margin:0;padding:4px 0;min-height:40px}#title .note{margin-top:12px;font-size:14px;line-height:1.35}}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;background:#5c6b76;transition:opacity 1s;pointer-events:none}
 .ready #load{opacity:0}
 [hidden]{display:none}
@@ -63,6 +64,7 @@ input[type=checkbox]{accent-color:var(--ember);width:20px;height:20px;margin:0;c
   <div class="maps">
     <div class="map"><button id="go1">The Light</button><p>Up a lonely sea stack, to a lighthouse that has gone dark.</p><p class="at" id="at1"></p><p class="at" id="best1"></p><button class="small" id="fresh1" hidden>Start over</button></div>
     <div class="map"><button id="go2">The Letters</button><p>Along an open coast, to whoever kept writing to you.</p><p class="at" id="at2"></p><p class="at" id="best2"></p><button class="small" id="fresh2" hidden>Start over</button></div>
+    <div class="map"><button id="go3">The Relief</button><p>Over the ice and up a stranded ship, to her bell. The hardest climb.</p><p class="at" id="at3"></p><p class="at" id="best3"></p><button class="small" id="fresh3" hidden>Start over</button></div>
   </div>
   <p class="note">Nothing catches you if you fall. Your place is kept if you leave. Best with a mouse and headphones.</p>
 </section>

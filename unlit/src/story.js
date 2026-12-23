@@ -55,3 +55,26 @@ export const ENDING2 = [
   'Out past the harbour, the light goes round.',
 ];
 export const RIVER_HINT = 'The river only goes one way. Hook something.';
+
+// ---------------------------------------------------------------- map 3: the relief
+export const STORY3 = {
+  wake3: ['The twelfth winter, the sea froze.', 'You were at supper when a bell began to ring, out on the ice.', 'Then it stopped.'],
+  tracks: ['Footprints, going south, toward the village.', 'You count them twice. Eleven sets.', 'Then everyone walked away from it.'],
+  floes: ['White snow will hold you.', 'Blue ice won’t.'],
+  crevasse: ['There is a ship up there.', 'The ice has lifted her like something it meant to keep.'],
+  icicles: ['Ships give this coast a wide berth in winter.', 'Unless they are steering for a light.'],
+  rudder: ['You can read her name from here.', 'The Relief. Out of the mainland, eleven years ago.', 'She was coming for you.'],
+  wheel: ['The log is still open on its shelf.', '“No light on the station. Will stand off until it shows.”', 'Eleven years of the same line. Then: “Light.”'],
+  bow: ['The boats are gone from their hooks. Good.', 'Below, a berth made up for one. A tag on the pillow, with your name.'],
+  maintop: ['Nobody is up here.', 'Nobody needs you to do this.'],
+  crosstrees: ['They rang until their hands gave out, so that someone would come.', 'Someone came.'],
+};
+export const ENDING3 = [
+  'The rope is stiff with ice.',
+  'You take it in both hands.',
+  null, // the bell rings here, and the village answers
+  'Down on the shore, a window. Then another.',
+  'They will know she was found.',
+  'You came to be relieved, and you have been.',
+  'You stay up here until it’s light.',
+];

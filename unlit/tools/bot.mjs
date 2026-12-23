@@ -7,11 +7,16 @@ import { fileURLToPath } from 'node:url';
 import { Sim, DT, TUNE } from '../src/physics.js';
 import { LEVEL as LEVEL1 } from '../src/level.js';
 import { LEVEL2 } from '../src/level2.js';
-const LEVEL = process.env.MAP === '2' ? LEVEL2 : LEVEL1, HOPS = process.env.HOPS && JSON.parse(process.env.HOPS), ROUTE = HOPS ? HOPS.flat() : LEVEL.route;
-// MAP=2 picks the second map. HOPS='[[[s,y],[s,y]],...]' tests separate start -> goal pairs instead of the route, e.g. ways out of a hole.
+import { LEVEL3 } from '../src/level3.js';
+const LEVEL = process.env.MAP === '3' ? LEVEL3 : process.env.MAP === '2' ? LEVEL2 : LEVEL1, HOPS = process.env.HOPS && JSON.parse(process.env.HOPS), ROUTE = HOPS ? HOPS.flat() : LEVEL.route;
+// MAP=2 or MAP=3 picks another map. HOPS='[[[s,y],[s,y]],...]' tests separate start -> goal pairs instead of the route, e.g. ways out of a hole.
 
 function settle(sim, [s, y]) {
   sim.place(s, y + 0.05);
+  for (let i = 0; i < 180; i++) sim.step();
+  const off = Math.hypot(sim.s - s, sim.y - y); if (off < 0.35) return off;
+  // a wall on the right pushes the hook, so try again holding it out to the left
+  sim.place(s, y + 0.05); const o = sim.save(); o.h[0] -= 1.8; o.ha = o.a = Math.PI; o.c = { x: -0.9, y: 0.28 }; o.t = { ...o.c }; sim.load(o);
   for (let i = 0; i < 180; i++) sim.step();
   return Math.hypot(sim.s - s, sim.y - y);
 }
@@ -28,7 +33,7 @@ function solve(sim, i, j, budget, seed) {
   const dist = () => { if (pts.length === 2) return near(); let b = Infinity; for (let k = 0; k < pts.length - 1; k++) { const [ax, ay] = pts[k], dx = pts[k + 1][0] - ax, dy = pts[k + 1][1] - ay, L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((sim.s - ax) * dx + (sim.y - ay) * dy) / L)); b = Math.min(b, 1.3 * Math.hypot(sim.s - ax - dx * t, sim.y - ay - dy * t) + left[k + 1] + (1 - t) * Math.sqrt(L)); } return b; };
   const push = (parent, act) => {
     const v = sim.barrel.getLinearVelocity();
-    const key = `${sim.spinners.length && ROUTE[i][0] > 145 && ROUTE[i][0] < 169 ? Math.round(sim.time * 2) % 8 : 0},${Math.round(sim.s / 0.35)},${Math.round(sim.y / 0.35)},${Math.round(v.y / 4)},${Math.round(sim.cmd.x / 1.2)},${Math.round(sim.cmd.y / 1.2)}`;
+    const key = `${sim.spinners.some((q) => Math.abs(q.s - ROUTE[i][0]) < q.arm + 10 && Math.abs(q.y - ROUTE[i][1]) < q.arm + 10) ? Math.round(sim.time * 2) % 8 : 0},${Math.round(sim.s / 0.35)},${Math.round(sim.y / 0.35)},${Math.round(v.y / 4)},${Math.round(sim.cmd.x / 1.2)},${Math.round(sim.cmd.y / 1.2)}`;
     if (cells.has(key)) return;
     const c = { st: sim.save(), d: dist(), n: 0, parent, act };
     cells.set(key, c); list.push(c);
