@@ -144,7 +144,7 @@ export const ENEMIES = {
   tower: { n: 'Air Traffic Control', hp: 1.05, sp: 28, r: 74, d: 24, coin: 140, boss: 'You are not cleared to leave', no: ['plane', 'blackout'] },
   customs: { n: 'Customs', hp: 1.15, sp: 64, r: 88, d: 24, coin: 150, boss: 'Anything to declare?' },
 };
-// Every flight is a wave of bags and then a boss. Each part of the airport has three, in a new order every run; Customs is always the last.
+// Every flight is a few waves of bags and then a boss. Each part of the airport has three, in a new order every run; Customs is always the last.
 export const FLIGHTS = 15;
 export const ZONES = ['Arrivals', 'Baggage Hall', 'Duty Free', 'Lost Property', 'Departures'];
 export const BOSSES = [['carousel', 'cone', 'vending'], ['trunk', 'tug', 'set1'], ['tester', 'snow', 'claw'], ['teddy', 'piano', 'cleaner'], ['board', 'tower', 'customs']];
@@ -154,7 +154,7 @@ export const WAVES = [
   { duffel: 3, pack: 5, roller: 4, vanity: 3, brief: 2, shell: 2, crate: 2 }, { pack: 5, roller: 4, vanity: 3, brief: 3, shell: 3, crate: 2 },
 ];
 // Two ways to play the same game. A list of two goes evenly from the first flight to the last; a longer list has one entry per flight.
-//   wave: seconds of bags before the boss      spawn: how fast they arrive      cap: most on screen at once     tough: how much health they have
+//   waves: how many before the boss      wave: seconds each one lasts      spawn: how fast they arrive      cap: most on screen at once     tough: how much health they have
 //   boss: boss health      guards and guardCap: how fast bags arrive, and the most at once, while you fight the boss
 //   ev: seconds between disasters, from flight evFrom       events: the first flight each one can happen in
 //   first: suitcases to smash at the start      cases: seconds between the ones after that       power: how often power-ups drop
@@ -162,12 +162,12 @@ export const WAVES = [
 //   luck: how fancy the things you are offered are       miles: air miles per level, lower is faster      picks: free level-ups at the start
 export const MODES = {
   regular: {
-    n: 'Regular shift', d: 'Starts quiet, builds up', wave: [40, 52], spawn: [0.7, 1.4], cap: [34, 190], guards: [1, 1.5], guardCap: [14, 50], tough: [1, 1.2, 1.5, 1.9, 2.4, 3, 3.7, 4.6, 5.7, 7, 8.7, 10.6, 13, 15.5, 18], boss: [1000, 2200, 3500, 5000, 7000, 10000, 14500, 19000, 24000, 30000, 37000, 44000, 56000, 70000, 90000],
-    ev: [24, 16], evFrom: 3, events: { golden: 3, belts: 4, turbulence: 5, blackout: 6, stampede: 7, rain: 8, plane: 10 }, cases: 17, first: 2, luck: [-2, 0], bite: 1.1, bossBite: 0.6, speed: 1, power: 0.6, elite: 5, miles: 5.5, picks: 0,
+    n: 'Regular shift', d: 'Starts quiet, builds up', waves: 3, wave: [50, 60], spawn: [0.75, 1.5], cap: [34, 190], guards: [1, 1.5], guardCap: [14, 50], tough: [1, 1.2, 1.5, 1.9, 2.4, 3, 3.7, 4.6, 5.7, 7, 8.7, 10.6, 13, 15.5, 18], boss: [1000, 2200, 3500, 5000, 7000, 10000, 14500, 19000, 24000, 30000, 37000, 44000, 56000, 70000, 90000],
+    ev: [24, 16], evFrom: 3, events: { golden: 3, belts: 4, turbulence: 5, blackout: 6, stampede: 7, rain: 8, plane: 10 }, cases: 17, first: 2, luck: [-2, 0], bite: 1.1, bossBite: 0.6, speed: 1, power: 0.6, elite: 5, miles: 11, picks: 0,
   },
   mayhem: {
-    n: 'Mayhem', d: 'Everything at once, right away', wave: [40, 52], spawn: [2.2, 1.6], cap: [100, 230], guards: [2.6, 3.2], guardCap: [40, 110], tough: [1.3, 1.8, 2.6, 3.6, 5, 7, 9.5, 13, 17.5, 23, 31, 41, 53, 67, 85], boss: [1900, 3500, 5800, 9000, 13500, 19000, 27000, 37000, 48000, 62000, 80000, 100000, 128000, 160000, 200000],
-    ev: [14, 10], evFrom: 1, events: { golden: 1, belts: 1, turbulence: 2, blackout: 2, rain: 3, plane: 4, stampede: 3 }, cases: 9, first: 4, luck: [0, 0], bite: 1.25, bossBite: 0.75, speed: 1.14, power: 1.2, elite: 2, miles: 8, picks: 2,
+    n: 'Mayhem', d: 'Everything at once, right away', waves: 3, wave: [50, 60], spawn: [1.5, 1.8], cap: [70, 230], guards: [2.6, 3.2], guardCap: [40, 110], tough: [1.3, 1.8, 2.6, 3.6, 5, 7, 9.5, 13, 17.5, 23, 31, 41, 53, 67, 85], boss: [1900, 3500, 5800, 9000, 13500, 19000, 27000, 37000, 48000, 62000, 80000, 100000, 128000, 160000, 200000],
+    ev: [14, 10], evFrom: 1, events: { golden: 1, belts: 1, turbulence: 2, blackout: 2, rain: 3, plane: 4, stampede: 3 }, cases: 9, first: 4, luck: [0, 0], bite: 1.25, bossBite: 0.75, speed: 1.14, power: 1.2, elite: 2, miles: 17, picks: 2,
   },
 };
 export const EVENTS = {
