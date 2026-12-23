@@ -4,11 +4,12 @@ A fast top-down roguelike. You are the night porter at an airport where the suit
 
 **[Play it](https://miggysmallz.github.io/games/lost-luggage/)**
 
-- Two ways to play. **Regular shift** starts quiet and builds up. **Mayhem** is everything at once, right away.
-- Every flight is three waves of biting luggage, about a minute each and busier every time, and then a boss lands. There are fifteen bosses, from a wet floor sign to air traffic control, in a different order each run. Customs is always last.
+- Two ways to play. **Regular shift** is busy from the start and builds up. **Mayhem** is everything at once, right away.
+- Every flight is three waves of biting luggage, about 40 seconds each and busier every time, and then a boss lands. There are fifteen bosses, from a wet floor sign to air traffic control, in a different order each run. Customs is always last.
 - You get one new item per flight: beat the boss and pick one of three. Levelling up only gives small boosts to you or to one of your weapons.
 - Items are yours for good. You can't lose or drop them, so choose what goes in your 23 kg bag.
 - Dash tricks: leave a banana peel, a trail of fire or a cardboard cutout of yourself, and stack the ones you like.
+- Golden suitcases run past several times a flight. They are quick, they don't wait, and catching one is worth at least half a level.
 - Healing is scarce. If you want more of it, build for it: cards and souvenirs can make your kills heal you.
 - Eleven kinds of ordinary luggage, and they do not all just walk at you: wheelie cases charge, pet carriers leap, toiletry bags leave puddles and tour guides hurry everyone else along.
 - 20 weapons, from a hair dryer to a suspicious package. They all fire by themselves.

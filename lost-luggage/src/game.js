@@ -87,7 +87,7 @@ export class Game {
   bossHp() { let n = 0; for (const e of this.enemies) if (e.boss && !e.dead) n += max(0, e.hp) + (e.spare || 0); return n / (this.bossMax || 1); }
   next() {
     const p = this.p, r = ++this.r; this.zone = floor((r - 1) / 3) % 5;
-    Object.assign(this, { W: 2800, H: 1900, phase: 'fight', wave: true, waveN: 1, waves: this.M.waves, mix: mobsOn(this.r), rest: 0, time: this.per(this.M.wave), len: this.per(this.M.wave), enemies: [], shots: [], bad: [], lobs: [], zones: [], pools: [], drops: [], minions: [], marks: [], haz: [], rays: [], beams: [], pillars: [], belts: [], wind: { x: 0, y: 0 }, wind0: null, wet: false, spawnT: 0.4, evT: this.per(this.M.ev) * rand(0.7, 1), ev: null, evLeft: 0, caseT: 4, beltK: 1, tilt: 0, tiltA: 0, bossE: null, clearT: 0 });
+    Object.assign(this, { W: 2800, H: 1900, phase: 'fight', wave: true, waveN: 1, waves: this.M.waves, mix: mobsOn(this.r + this.M.early), goldT: this.M.gold * rand(0.4, 0.7), rest: 0, time: this.per(this.M.wave), len: this.per(this.M.wave), enemies: [], shots: [], bad: [], lobs: [], zones: [], pools: [], drops: [], minions: [], marks: [], haz: [], rays: [], beams: [], pillars: [], belts: [], wind: { x: 0, y: 0 }, wind0: null, wet: false, spawnT: 0.4, evT: this.per(this.M.ev) * rand(0.7, 1), ev: null, evLeft: 0, caseT: 4, beltK: 1, tilt: 0, tiltA: 0, bossE: null, clearT: 0 });
     this.dashState = null; this.decoy = null; for (const w of p.weapons) w.held = false;
     p.x = this.W / 2; p.y = this.H / 2; p.vx = p.vy = 0; p.inv = 1.2;
     this.cols = Math.ceil(this.W / CELL) + 1; this.rows = Math.ceil(this.H / CELL) + 1; this.grid = Array.from({ length: this.cols * this.rows }, () => []);
@@ -102,7 +102,7 @@ export class Game {
   get box() { const w = min(1700, this.W), h = min(1150, this.H); return { x: clamp(this.p.x - w / 2, 0, this.W - w), y: clamp(this.p.y - h / 2, 0, this.H - h), w, h }; }
   // the next wave: a moment to breathe, then a rush from one side
   nextWave() {
-    this.waveN++; this.mix = mobsOn(this.r + (this.waveN === this.waves ? 1 : 0)); this.time = this.len; this.rest = 4; this.spawnT = 0;
+    this.waveN++; this.mix = mobsOn(this.r + this.M.early + (this.waveN === this.waves ? 1 : 0)); this.time = this.len; this.rest = 4; this.spawnT = 0;
     const b = this.box, v = random() < 0.5, a = random() < 0.5; for (let i = 0; i < 7 + this.stage * 2; i++) this.marks.push({ x: clamp(v ? b.x + (a ? 60 : b.w - 60) : b.x + rand(60, b.w - 60), 60, this.W - 60), y: clamp(v ? b.y + rand(60, b.h - 60) : b.y + (a ? 60 : b.h - 60), 60, this.H - 60), t: 4 + random() * 0.9, T: 1, k: 'pack' });
     this.on('wave', { n: this.waveN, of: this.waves });
   }
@@ -114,7 +114,7 @@ export class Game {
   }
   addCase(x, y, gold) { x ??= clamp(this.p.x + rand(-1000, 1000), 90, this.W - 90); y ??= clamp(this.p.y + rand(-750, 750), 90, this.H - 90); const e = this.add('case', x, y); e.gold = gold || 0; return e; }
   add(k, x, y, elite) {
-    const d = ENEMIES[k], m = this.hpMul(), e = { id: this.uid++, k, x: clamp(x, 40, this.W - 40), y: clamp(y, 40, this.H - 40), vx: 0, vy: 0, kx: 0, ky: 0, r: d.r * (elite ? 1.45 : 1), hp: d.hp * m * (elite ? 7 : 1), d: d.d * (1 + 0.07 * (this.stage - 1)), sp: d.sp * rand(0.9, 1.1) * (1 + min(0.45, 0.04 * this.stage)) * (d.boss ? 1 : this.M.speed), t: random() * 9, cd: rand(0.8, 2), st: 0, flash: 0, burn: 0, bd: 0, chill: 0, frz: 0, show: 0, showT: 0, age: 0, elite: !!elite, boss: !!d.boss, face: 1 };
+    const d = ENEMIES[k], m = this.hpMul(), e = { id: this.uid++, k, x: clamp(x, 40, this.W - 40), y: clamp(y, 40, this.H - 40), vx: 0, vy: 0, kx: 0, ky: 0, r: d.r * (elite ? 1.45 : 1), hp: d.hp * m * (elite ? 7 : 1), d: d.d * (1 + 0.07 * (this.stage - 1)), sp: d.sp * rand(0.9, 1.1) * (1 + min(0.45, 0.04 * this.stage)) * (d.boss ? 1 : k === 'golden' ? 1.1 : this.M.speed), t: random() * 9, cd: rand(0.8, 2), st: 0, flash: 0, burn: 0, bd: 0, chill: 0, frz: 0, show: 0, showT: 0, age: 0, elite: !!elite, boss: !!d.boss, face: 1 };
     if (k === 'case') e.hp = d.hp * (1 + (m - 1) * 0.5); if (d.boss) { e.hp = d.hp * this.per(this.M.boss) * 1.35 ** max(0, this.r - FLIGHTS); bossStart(this, e); if (this.phase === 'fight' && !this.splitting) this.bossMax += e.hp + (e.spare || 0); this.bossE = e; }
     e.max = e.hp; this.enemies.push(e); return e;
   }
@@ -130,15 +130,16 @@ export class Game {
 
   // ------------------------------------------------------------ things that happen to the whole airport
   startEvent(k) {
-    this.ev = k; this.evLeft = { turbulence: 8, blackout: 10, belts: 9, plane: 4, golden: 1, stampede: 2, rain: 7 }[k]; this.on('event', { k, ...EVENTS[k] });
+    this.ev = k; this.evLeft = { turbulence: 8, blackout: 10, belts: 9, plane: 4, stampede: 2, rain: 7 }[k]; this.on('event', { k, ...EVENTS[k] });
     if (k === 'plane') { const y = clamp(this.p.y + rand(-60, 60), 170, this.H - 170); this.haz.push({ k: 'plane', x: 0, y, t: 2.4, T: 2.4, dir: random() < 0.5 ? 1 : -1, hits: [] }); }
-    if (k === 'golden') { const s = this.edge(300); this.add('golden', s.x, s.y); }
     if (k === 'stampede') { const b = this.box, v = random() < 0.5, a = random() < 0.5; for (let i = 0; i < (this.wave ? 20 : 11) + this.stage; i++) this.marks.push({ x: b.x + (v ? (a ? 60 : b.w - 60) : rand(60, b.w - 60)), y: b.y + (v ? rand(60, b.h - 60) : a ? 60 : b.h - 60), t: 1 + random() * 0.9, T: 1, k: 'pack' }); }
     if (k === 'rain') for (let i = 0; i < 26; i++) { const near = random() < 0.4; this.haz.push({ k: 'bag', x: clamp(this.p.x + (near ? rand(-200, 200) : rand(-750, 750)), 80, this.W - 80), y: clamp(this.p.y + (near ? rand(-200, 200) : rand(-450, 450)), 80, this.H - 80), r: 74, t: 1.1 + i * 0.22, T: 1.1, d: 14, loot: i % 9 === 4 }); }
   }
   events(dt) {
+    // golden suitcases keep their own time, whatever else is going wrong
+    if ((this.wave ? this.time > 5 && this.rest <= 0 : this.bossE && !ENEMIES[this.bossK].no?.includes('golden')) && (this.goldT -= dt) <= 0) { this.goldT = this.M.gold * rand(0.8, 1.2); for (let i = random() < this.M.pair ? 2 : 1; i > 0; i--) { const s = this.edge(300); this.add('golden', s.x, s.y); } this.on('event', { k: 'golden', ...EVENTS.golden }); }
     if (this.ev && (this.evLeft -= dt) <= 0) { this.on('eventEnd', { k: this.ev }); this.ev = null; this.beltK = 1; }
-    if (!this.ev && (this.wave ? this.time > 7 && this.rest <= 0 : this.bossE) && this.r >= this.M.evFrom && (this.evT -= dt) <= 0) { this.evT = this.per(this.M.ev) * rand(0.75, 1.15); const o = Object.keys(EVENTS).filter((k) => k !== this.lastEv && this.r >= this.M.events[k] && (this.wave || !ENEMIES[this.bossK].no?.includes(k))); if (o.length) this.startEvent((this.lastEv = pick(o))); }
+    if (!this.ev && (this.wave ? this.time > 7 && this.rest <= 0 : this.bossE) && this.r >= this.M.evFrom && (this.evT -= dt) <= 0) { this.evT = this.per(this.M.ev) * rand(0.75, 1.15); const o = Object.keys(this.M.events).filter((k) => k !== this.lastEv && this.r >= this.M.events[k] && (this.wave || !ENEMIES[this.bossK].no?.includes(k))); if (o.length) this.startEvent((this.lastEv = pick(o))); }
     this.beltK = this.ev === 'belts' ? 4.2 : 1;
     const tt = this.ev === 'turbulence' ? 1 : 0; this.tilt += (tt - this.tilt) * dt * 2; this.tiltA = this.t * 0.9;
   }
@@ -166,7 +167,7 @@ export class Game {
   kill(e) {
     if (e.dead) return; e.dead = true; const s = this.s, D = ENEMIES[e.k], p = this.p; this.on('die', { x: e.x, y: e.y, k: e.k, r: e.r, elite: e.elite, boss: e.boss, vx: e.kx, vy: e.ky });
     if (e.k !== 'case') { this.kills++; this.combo++; this.comboT = 2.6; this.bestCombo = max(this.bestCombo, this.combo); const T = COMBO_TIERS[this.tier]; if (T && this.combo >= T[0]) { this.tier++; this.on('tier', { n: T[1], i: this.tier }); if (this.tier > 1 && random() < 0.12 * s.drops) this.power(e.x, e.y); } }
-    let c = D.coin * s.miles * (e.elite ? 6 : 1) * (D.coin < 3 ? 0.3 : 0.7) * (this.p.pow.gold > 0 ? 3 : 1) * (1 + min(1, this.combo / 250)) / (1 + 0.25 * (this.stage - 1)) / (this.mode === 'regular' ? 0.6 : 1); c = floor(c + random());
+    let c = D.coin * s.miles * (e.elite ? 6 : 1) * (D.coin < 3 ? 0.3 : 0.7) * (this.p.pow.gold > 0 ? 3 : 1) * (1 + min(1, this.combo / 250)) / (1 + 0.25 * (this.stage - 1)); c = floor(c + random());
     const big = c > 24 ? 5 : 1; for (let i = 0; i < min(26, c / big); i++) this.dropAt('mile', e.x, e.y, { v: big });
     if (s.boom && random() < s.boom) this.boom(e.x, e.y, 78, 14 * s.dmg * this.hpMul() ** 0.4, { by: 'battery', proc: 1 });
     if (s.leech && random() < s.leech) this.heal(1);

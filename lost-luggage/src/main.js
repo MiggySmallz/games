@@ -12,9 +12,9 @@ const $ = (id) => document.getElementById(id), KEY = 'lost-luggage', el = (tag, 
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let save; try { save = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { save = {}; }
 if (typeof save.best === 'number') save.best = { mayhem: save.best }; // before there were two modes
-// best and won are from when a shift was nine flights. Since it became fifteen, trips holds the records: { far, wins, best } for each mode.
-// trips can also hold fast and quick, best times from when a flight was much shorter. They can't be compared, so they aren't used
-save = { runs: 0, wins: 0, kills: 0, combo: 0, open: [...FIRST_UNLOCKED], ...save, best: { ...save.best }, won: { ...save.won }, trips: { ...save.trips }, opts: { vol: 0.8, mus: 0.7, sfx: 0.9, shake: calm ? 0.2 : 1, flash: !calm, ...save.opts } }; const opts = save.opts;
+// shifts holds the records: { far, wins, best } for each mode. best, won and trips are records from before the two modes became what they
+// are now (Regular is what Mayhem used to be). They can't be compared, so they are kept but not used
+save = { runs: 0, wins: 0, kills: 0, combo: 0, open: [...FIRST_UNLOCKED], ...save, best: { ...save.best }, won: { ...save.won }, shifts: { ...save.shifts }, opts: { vol: 0.8, mus: 0.7, sfx: 0.9, shake: calm ? 0.2 : 1, flash: !calm, ...save.opts } }; const opts = save.opts;
 const store = () => { if (window.LUGGAGE?.test) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
 let g, view, rend, shift = 'regular', offers = [], ready = 0, cutting = 0, mode = 'boot', demo = true, icons = {}, back = 'title', last = 0; const audio = new Audio(opts);
 const clock = (s) => `${(s / 60) | 0}:${String(Math.floor(s) % 60).padStart(2, '0')}`, kg = (n) => `${Math.round(n * 10) / 10} kg`, flight = (r) => `LL${String(r).padStart(2, '0')}`;
@@ -52,7 +52,7 @@ function input() {
 }
 // the fight behind the title screen plays itself
 function autopilot() { const p = g.p, t = g.t, e = g.closest(p.x, p.y, 480) || g.closest(p.x, p.y, 700, null, true); let ax = Math.cos(t * 0.5) + (g.W * 0.36 - p.x) * 0.004, ay = Math.sin(t * 0.7) + (g.H / 2 - p.y) * 0.004; g.near(p.x, p.y, 130, (o, q) => { if (o.k === 'case') return; ax += ((p.x - o.x) / q) * 1.3; ay += ((p.y - o.y) / q) * 1.3; }); p.hp = g.s.hp; return { mx: ax, my: ay, tx: e ? e.x : p.x + 100, ty: e ? e.y : p.y, dash: Math.random() < 0.004 }; }
-function startDemo() { demo = true; g = new Game({ on: listen, start: 'fireworks' }); g.pending = 0; for (const w of ['disco', 'marbles', 'adapter', 'cat', 'umbrella']) g.take({ w, rar: 2, aff: ['volatile'] }); g.r = 3; g.next(); view.quiet = true; }
+function startDemo() { demo = true; g = new Game({ on: listen, start: 'fireworks', mode: 'regular' }); g.pending = 0; for (const w of ['disco', 'marbles', 'adapter', 'cat', 'umbrella']) g.take({ w, rar: 2, aff: ['volatile'] }); g.r = 3; g.next(); view.quiet = true; }
 
 // ---------------------------------------------------------------- what the rules announce
 let news = 0; const newsQ = [];
@@ -75,7 +75,7 @@ function listen(k, d) {
 let deadT = 0;
 
 // ---------------------------------------------------------------- screens
-function go(id) { mode = id; for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); document.body.classList.toggle('playing', id === 'play'); if (id === 'title') { flap($('logo'), 'Lost luggage', 26); for (const m in MODES) { const T = save.trips[m]; $('b-' + m).textContent = T?.wins ? `Won ${T.wins}×.${T.best ? ` Fastest ${clock(T.best)}` : ''}` : T?.far ? `Best: flight ${T.far} of ${FLIGHTS}` : MODES[m].d; } } const f = document.querySelector('.screen.on .go') || document.querySelector('.screen.on button'); if (id !== 'play') { f?.focus({ preventScroll: true }); $(id)?.scrollTo(0, 0); } else document.activeElement?.blur(); }
+function go(id) { mode = id; for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); document.body.classList.toggle('playing', id === 'play'); if (id === 'title') { flap($('logo'), 'Lost luggage', 26); for (const m in MODES) { const T = save.shifts[m]; $('b-' + m).textContent = T?.wins ? `Won ${T.wins}×.${T.best ? ` Fastest ${clock(T.best)}` : ''}` : T?.far ? `Best: flight ${T.far} of ${FLIGHTS}` : MODES[m].d; } } const f = document.querySelector('.screen.on .go') || document.querySelector('.screen.on button'); if (id !== 'play') { f?.focus({ preventScroll: true }); $(id)?.scrollTo(0, 0); } else document.activeElement?.blur(); }
 function tag(it, o = {}) {
   const D = def(it), small = it.u || it.y, b = el(o.act ? 'button' : 'div', small || it.meal ? 'tag small' : 'tag'); b.style.setProperty('--r', RARITY[it.rar || 0].c); const im = el('img'); im.src = icon(it); im.alt = ''; const art = el('span', 'art'); art.append(im); if (it.u) { const m = el('img', 'badge'); m.src = pic(TUNE[it.u].icon); m.alt = ''; art.append(m); } b.append(art); const txt = el('span', 'txt'); b.append(txt);
   if (small) { const c = change(it); txt.append(el('b', '', effect(it)), el('span', 'k', D.n)); if (c) txt.append(el('span', 'k now', c)); }
@@ -92,7 +92,7 @@ function pocket() { audio.start(); const l = [...STARTERS].sort(() => Math.rando
 function begin(start) { audio.start(); audio.s('synergy'); demo = false; view.quiet = false; $('feed').replaceChildren(); newsQ.length = 0; news = 0; kitKey = ''; deadT = 0; let first = true; g = null; g = new Game({ on: (k, d) => { if (k === 'round' && first) return; listen(k, d); }, unlocked: save.open, start, mode: shift }); g.clock = 0; first = false; view.reset(g); go('play'); intro(); }
 function intro() { say(`Flight ${flight(g.r)}`, `${ZONES[g.zone]}. ${g.r === FLIGHTS ? 'The last one tonight. ' : ''}${g.waves} waves, then the boss lands`, '', 2.4, true); audio.s('chime'); }
 // levelling up: the fight stops and you take one of three
-function levelUp() { offers = g.offer(); const rich = g.rich > 0; flap($('lvh'), rich ? 'New item' : g.t < 1 ? 'Hand luggage' : `Level ${g.level - g.pending + 1 + g.rich}`, 6); $('lvp').textContent = rich ? 'You beat the boss. Take one new item' : g.t < 1 ? `Mayhem starts you off with ${g.pending} extra${g.pending > 1 ? 's' : ''}` : g.pending > 1 ? `Pick one. ${g.pending - 1} more after this` : 'Pick one'; $('offer').replaceChildren(...offers.map((it, i) => tag(it, { key: i + 1, act: () => choose(i) }))); $('lvk').textContent = `Your bag: ${kg(g.kg)} of ${kg(g.s.kg)}`; lock = performance.now() + 250; go('level'); }
+function levelUp() { offers = g.offer(); const rich = g.rich > 0; flap($('lvh'), rich ? 'New item' : g.t < 1 ? 'Hand luggage' : `Level ${g.level - g.pending + 1 + g.rich}`, 6); $('lvp').textContent = rich ? 'You beat the boss. Take one new item' : g.t < 1 ? `${g.M.n} starts you off with ${g.pending} extra${g.pending > 1 ? 's' : ''}` : g.pending > 1 ? `Pick one. ${g.pending - 1} more after this` : 'Pick one'; $('offer').replaceChildren(...offers.map((it, i) => tag(it, { key: i + 1, act: () => choose(i) }))); $('lvk').textContent = `Your bag: ${kg(g.kg)} of ${kg(g.s.kg)}`; lock = performance.now() + 250; go('level'); }
 let lock = 0;
 function choose(i) { if (mode !== 'level' || !offers[i] || performance.now() < lock) return; g.choose(offers[i]); audio.s('buy'); if (g.pending) levelUp(); else { ready = 0; go('play'); } }
 function nextFlight() { newsQ.length = 0; g.next(); go('play'); intro(); }
@@ -105,7 +105,7 @@ function pause() {
 }
 function resume() { audio.start(); go('play'); }
 function over(won, quit) {
-  const T = (save.trips[g.mode] ||= { far: 0, wins: 0 }), was = T.far, wasFast = T.best, time = Math.floor(g.clock); T.far = Math.max(was, Math.min(g.r, FLIGHTS)); if (won) { T.wins++; T.best = wasFast ? Math.min(wasFast, time) : time; }
+  const T = (save.shifts[g.mode] ||= { far: 0, wins: 0 }), was = T.far, wasFast = T.best, time = Math.floor(g.clock); T.far = Math.max(was, Math.min(g.r, FLIGHTS)); if (won) { T.wins++; T.best = wasFast ? Math.min(wasFast, time) : time; }
   save.runs++; save.kills += g.kills; save.combo = Math.max(save.combo, g.bestCombo); const locked = Object.keys(WEAPONS).filter((k) => !save.open.includes(k)).sort(() => Math.random() - 0.5), got = locked.slice(0, won ? 3 : g.r >= 6 ? 2 : 1); save.open.push(...got); store();
   const by = { plane: 'a passing aeroplane', bag: 'a falling bag' }[g.hurtBy] || ENEMIES[g.hurtBy]?.n || 'yourself', first = won ? 'Customs has nothing further to declare. The belt has stopped. You can go home.' : quit ? 'You handed in your badge.' : `Lost to ${by}.`;
   const record = won ? (!wasFast ? '' : time < wasFast ? ` That is your fastest yet, by ${clock(wasFast - time)}.` : ` Your fastest is ${clock(wasFast)}.`) : was && T.far > was ? ' That is your furthest yet.' : ''; $('overh').textContent = won ? 'Shift complete' : `Flight ${flight(g.r)} left without you`; $('overp').textContent = first + record;
