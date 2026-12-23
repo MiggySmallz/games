@@ -13,7 +13,12 @@ const cache = new Map(), T = 16;
 const keep = (k, make) => { let v = cache.get(k); if (!v) cache.set(k, (v = make())); return v; };
 const empty = (p) => { for (const v of p.d) if (v) return false; return true; };
 // c: the picture. l: what glows in it after dark, or null. ox, oy: the pixel that sits on the bottom left of the footprint.
-const baked = (r) => ({ c: r.p.canvas(), l: empty(r.l) ? null : r.l.canvas(), ox: r.ox, oy: r.oy, w: r.p.w, h: r.p.h, smoke: r.smoke });
+// cover: how solid the picture is in each 4 by 4 square, 0 or 1, so we can tell what it really hides.
+const coarse = (p) => { const w = Math.ceil(p.w / 4), m = new Uint8Array(w * Math.ceil(p.h / 4)), n = new Uint8Array(m.length); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.d[y * p.w + x] >>> 24 > 128) { const k = (y >> 2) * w + (x >> 2); if (++n[k] === 8) m[k] = 1; } return m; };
+const baked = (r) => ({ cover: coarse(r.p), c: r.p.canvas(), l: empty(r.l) ? null : r.l.canvas(), ox: r.ox, oy: r.oy, w: r.p.w, h: r.p.h, smoke: r.smoke });
+
+// How much of a small box is behind this picture, 0 to 1. x, y: the box's top left, from the picture's own top left
+export function covered(q, x, y, w, h) { const W = Math.ceil(q.w / 4), H = Math.ceil(q.h / 4); let n = 0, all = 0; for (let j = Math.floor(y / 4); j <= (y + h - 1) >> 2; j++) for (let i = Math.floor(x / 4); i <= (x + w - 1) >> 2; i++) { all++; if (i >= 0 && j >= 0 && i < W && j < H) n += q.cover[j * W + i]; } return n / all; }
 
 const SEASONAL = new Set(['tree', 'pine', 'bush', 'bigbush', 'rock', 'bigrock', 'fence', 'wall', 'gravestone', 'flowerbed']), SWAYS = { tree: 1.4, pine: 1.2, bush: 0.8, bigbush: 0.8 };
 export const isSwaying = (t) => !!SWAYS[t];
