@@ -79,6 +79,7 @@ export class View {
       case 'confiscate': case 'returned': this.ring(x, y, 200, 0.4, [0.4, 0.6, 1]); this.white(0.3); this.snd(k === 'returned' ? 'pickup3' : 'confiscate'); break;
       case 'jet': this.snd('jet'); this.shake = 1; break; case 'escaped': this.burst('star', x, y, 20, 400, 0.6, 0.6, 0, [[1, 0.9, 0.4]], { add: 1 }); this.snd('nope'); break;
       case 'event': this.snd('chime'); if (d.k === 'blackout') this.snd('poweroff'); break; case 'eventEnd': break;
+      case 'bossCall': this.bump(0.4); this.snd('elite'); this.snd('chime'); break;
       case 'tick': this.snd('tock'); break; case 'nope': this.snd('nope'); break;
       case 'tier': this.snd('tier' + d.i); this.fringe = max(this.fringe, 0.014); this.punch = 0.05; break;
       case 'combo': this.white(0.25); this.shock(g.p.x, g.p.y, 0.06, 1000, 0.6); this.burst('star', g.p.x, g.p.y, 50, 620, 1.1, 1, 0, PARTY, { add: 1, vr: 8 }); this.snd('synergy'); break;
